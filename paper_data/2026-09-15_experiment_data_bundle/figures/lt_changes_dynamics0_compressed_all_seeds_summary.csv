@@ -1,0 +1,4 @@
+run,touched_cells,max_touch_count,candidate_touched_cells,semi_static_touched_cells,reference_committed_cells,planning_state_touched_cells,final_diff_counts
+lilocbench_lt_changes_dynamics0_compressed_time_P_seed0001,903,9,903,558,220,524,"{'free_to_occupied': 407, 'occupied_to_free': 8}"
+lilocbench_lt_changes_dynamics0_compressed_time_P_seed0002,914,9,914,533,236,514,"{'free_to_occupied': 402, 'occupied_to_free': 8}"
+lilocbench_lt_changes_dynamics0_compressed_time_P_seed0003,914,6,914,576,235,524,"{'free_to_occupied': 430, 'occupied_to_free': 8}"

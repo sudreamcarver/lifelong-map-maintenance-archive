@@ -1,0 +1,13 @@
+sim_transient_D01,1
+sim_transient_D03,1
+sim_transient_D10,1
+sim_transient_D50,1
+sim_permanent_addition,1
+sim_permanent_removal,1
+lilocbench_static0_conservative,1
+lilocbench_static0_compressed_time,1
+lilocbench_dynamics0_heavy_dynamic,1
+lilocbench_lt_changes0_conservative,0
+lilocbench_lt_changes0_compressed_time,1
+lilocbench_lt_changes_dynamics0_conservative,1
+lilocbench_lt_changes_dynamics0_compressed_time,1

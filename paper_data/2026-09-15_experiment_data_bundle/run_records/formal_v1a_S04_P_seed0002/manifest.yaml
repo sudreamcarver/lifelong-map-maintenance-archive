@@ -1,0 +1,32 @@
+schema_version: '1.0'
+run_id: formal_v1a_S04_P_seed0002
+method: proposed
+scenario: S04_persistent_removal
+seed: 2
+algorithm_version: v1.0.0
+created_utc: '2026-08-31T06:18:56.143084+00:00'
+git:
+  commit: 37aaf34502492feafcbdab615bb4d5b25fe55a8b
+  dirty: false
+  status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: 294babe0e519
+  system: Linux
+  release: 6.18.46-1-lts
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 8
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/default.yaml
+  sha256: 106cb877e64f549ce5e3425edcd426c0d0c8700fea60fd71d9cfd096e2c59bbd
+  bytes: 1993
+- role: scenario_config
+  path: experiments/configs/formal_v1_accelerated.yaml
+  sha256: 82dca153610ef4dee9a8f6fb0da7c42ec324cde681878b5c95cc1a1dd3e0dd08
+  bytes: 1192
+notes: ''

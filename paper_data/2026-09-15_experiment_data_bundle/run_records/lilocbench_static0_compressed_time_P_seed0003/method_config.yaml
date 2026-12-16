@@ -1,0 +1,96 @@
+# Compressed-Time Profile for LILocBench experiments.
+#
+# This profile preserves the same update pipeline as the conservative profile
+# but compresses temporal thresholds so that long-term map updates can be
+# evaluated inside short rosbag sequences. It should be reported as a separate
+# profile in paper experiments, not mixed with default.yaml results.
+config_schema_version: "1.0"
+run_id: development
+scenario_id: lilocbench_compressed_time
+method_id: proposed
+random_seed: 1
+
+# ROS adapter. Individual launch files may override session_duration.
+map_topic: map
+scan_topic: scan
+map_frame: map
+session_duration: 4.0
+registration_quality: 1.0
+algorithm_version: v1.0.0-compressed-time
+map_output_prefix: /tmp/lifelong_updated_map
+auto_save_map_versions: false
+
+# Session evidence.
+pose_quality_min: 0.4
+accept_quality_min: 0.6
+quarantine_quality_min: 0.4
+relocalize_translation: 0.5
+relocalize_rotation: 0.35
+hit_weight: 1.0
+free_weight: 1.0
+hit_endpoint_clearance: 0.15
+boundary_uncertainty_radius: 0.10
+boundary_evidence_weight: 0.10
+visibility_weight: 1.0
+u_min: 1.0
+u0: 10.0
+h_min_direct: 0.0
+f_min_direct: 0.0
+h_conflict: 1.0
+f_conflict: 1.0
+rho_conflict: 0.15
+rho_occ: 0.65
+rho_free: 0.35
+
+# Temporal memory. These scales are intentionally compressed for short bags.
+scale_taus: [60.0, 300.0, 1800.0]
+alpha0: 1.0
+beta0: 1.0
+kappa0: 2.0
+p_init_occ: 0.9
+p_init_free: 0.1
+theta_occ: 0.65
+theta_free: 0.35
+dwell_gap_max: 300.0
+tau_consecutive_conflict: 2
+
+# Candidate, region, and FSM.
+p_add: 0.60
+p_remove: 0.40
+c_min: 0.15
+area_min: 0.01
+consistency_min: 0.35
+current_spatial_conflict_max: 0.6
+tau_iou: 0.12
+tau_valid_episode_fraction: 0.3
+tau_cell_coverage: 0.4
+tau_cell_episode_support: 2
+revisit_min_gap: 8.0
+tau_distinct_visits: 2
+tau_visible_time: 12.0
+tau_revisit_consistency: 0.5
+contradictory_visit_min_gap: 8.0
+tau_contradictory_visits: 2
+candidate_stale_timeout: 300.0
+tau_baseline_consecutive: 2
+tau_baseline_total: 2
+tau_baseline_region_fraction: 0.6
+tau_coverage: 0.35
+tau_support: 0.25
+tau_sessions: 2
+tau_semi_span: 20.0
+tau_static_span: 180.0
+tau_switch_rate: 0.35
+tau_max_gap: 300.0
+theta_long_confidence: 0.08
+theta_fresh: 120.0
+tau_spatial: 0.3
+tau_promotion: 0.45
+stable_additional_decisions: 1
+stable_removal_decisions: 2
+ordinary_decisions: 1
+
+# Published maps.
+theta_plan_occ: 0.2
+theta_plan_free: 0.4
+localization_candidate_weight: 0.2

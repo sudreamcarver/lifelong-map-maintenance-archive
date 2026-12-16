@@ -1,0 +1,50 @@
+<launch>
+  <!-- External IROS 2022 baseline smoke test: frozen AMCL/navigation map,
+       upstream parameters, common ground truth and sampled map logging.
+       Scenarios: S0, S2_D10, S3, S4. No mapping tool is started. -->
+  <arg name="scenario" default="S0" />
+  <arg name="run_id" default="stefanini_smoke_S0_seed0001" />
+  <arg name="result_dir" />
+  <arg name="session_duration" default="60.0" />
+  <arg name="baseline_config" default="$(find lifelong_map_maintain)/config/stefanini_tb3_compatible.yaml" />
+  <include file="$(find lifelong_map_maintain)/launch/tb3_temporal_test.launch">
+    <arg name="run_id" value="$(arg run_id)" />
+    <arg name="scenario_id" value="$(arg scenario)" />
+    <arg name="method_id" value="stefanini_iros2022" />
+    <arg name="result_dir" value="$(arg result_dir)" />
+    <arg name="gui" value="false" />
+    <arg name="rviz" value="false" />
+    <arg name="run_proposed" value="false" />
+    <arg name="spawn_robot" value="false" />
+    <arg name="run_session_logger" value="true" />
+    <arg name="navigation_map_topic" value="/map" />
+    <arg name="limit_navigation_rotation" value="false" />
+    <arg name="run_auto_patrol" value="true" />
+    <arg name="patrol_config" value="$(eval find('lifelong_map_maintain') + '/config/' + ('box_patrol.yaml' if arg('scenario') == 'S2_D10' else 'formal_patrol.yaml'))" />
+    <arg name="run_test_box" value="$(eval arg('scenario') in ['S2_D10', 'S3'])" />
+    <arg name="box_spawn_after" value="150.0" />
+    <arg name="box_lifetime" value="$(eval '660.0' if arg('scenario') == 'S2_D10' else '-1.0')" />
+  </include>
+  <rosparam file="$(arg baseline_config)" />
+  <node pkg="map_change_detection" type="map_change_detection_node" name="map_updater" output="screen" required="true">
+    <param name="visualize_on_rviz" value="false" />
+    <param name="visualize_debug_stuff" value="false" />
+  </node>
+  <node pkg="map_change_detection" type="map_change_detection_processer_node" name="updated_map_processer" output="screen" required="true" />
+  <node pkg="lifelong_map_maintain" type="stefanini_output_adapter.py" name="stefanini_output_adapter" output="screen" required="true">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario)" />
+    <param name="session_duration" value="$(arg session_duration)" />
+  </node>
+  <node if="$(eval arg('scenario') == 'S4')" pkg="lifelong_map_maintain" type="persistent_object_removal_controller.py" name="persistent_object_removal_controller" output="screen" required="true">
+    <param name="model_name" value="unit_cylinder" />
+    <param name="remove_after" value="150.0" />
+    <param name="x" value="1.78393" />
+    <param name="y" value="-1.24038" />
+    <param name="z" value="0.5" />
+    <param name="yaw" value="0.0" />
+    <param name="size_x" value="1.0" />
+    <param name="size_y" value="1.0" />
+  </node>
+</launch>

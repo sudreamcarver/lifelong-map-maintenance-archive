@@ -1,0 +1,28 @@
+schema_version: '1.0'
+run_id: lilocbench_static0_compressed_time_P_seed0001
+ended_utc: '2026-09-09T06:29:04.308583+00:00'
+exit_code: 0
+effective_params_captured: true
+launch_command:
+- roslaunch
+- /root/2D_lifelong_map_matain/src/lifelong_map_maintain/launch/lilocbench_static_map_pollution_test.launch
+- config:=/root/2D_lifelong_map_matain/src/lifelong_map_maintain/config/lilocbench_compressed_time.yaml
+- run_id:=lilocbench_static0_compressed_time_P_seed0001
+- scenario_id:=LILOC_STATIC_0_COMPRESSED_TIME_POLLUTION
+- method_id:=proposed
+- random_seed:=1
+- result_dir:=/root/2D_lifelong_map_matain/experiments/results/lilocbench_static0_compressed_time_P_seed0001
+- bag_file:=/root/2D_lifelong_map_matain/bag/static_0.bag
+- map_file:=/root/2D_lifelong_map_matain/lilocbench/map/reference.yaml
+- session_duration:=4.0
+- playback_rate:=0.25
+- rviz:=false
+offline_evaluation:
+  attempted: true
+  success: true
+  report: unified_report.json
+integrity_check:
+  attempted: true
+  success: true
+  report: integrity_report.json
+  status: PASS

@@ -1,0 +1,81 @@
+<launch>
+  <!--
+    用途：在 LILocBench dynamics_0.bag 上执行短期动态地图污染抑制实验。
+
+    dynamics_0 包含约 10 名在机器人附近运动的人员。实验加载 mapping.bag
+    生成的静态 reference map，使用 AMCL 定位，并检查短期动态观测是否被
+    错误写入规划地图或长期参考地图。
+
+    默认每 3 秒形成一个 Session，bag 以 0.5 倍墙钟速度播放。ROS 时间戳
+    保持原值，因此播放倍率不会改变算法的时间语义。默认初始位姿由
+    static_0 的稳定 AMCL 轨迹与 LILocBench 官方跨序列真值对齐得到。
+
+    推荐通过 experiments/run_lilocbench_dynamics0_pollution_parallel.sh
+    启动正式三容器实验。结果目录必须是全新目录，bag 到达 EOF 后整套
+    launch 自动退出并触发离线评估与完整性检查。
+  -->
+
+  <arg name="bag_file"
+       default="$(env HOME)/2D_lifelong_map_matain/bag/dynamics_0.bag"
+       doc="Absolute path to the LILocBench dynamics_0 rosbag" />
+  <arg name="map_file"
+       default="$(env HOME)/2D_lifelong_map_matain/lilocbench/map/reference.yaml" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/default.yaml" />
+
+  <arg name="run_id" default="lilocbench_dynamics0_pollution_development" />
+  <arg name="scenario_id" default="LILOC_DYNAMICS_0" />
+  <arg name="method_id" default="proposed" />
+  <arg name="random_seed" default="1" />
+  <arg name="result_dir"
+       default="$(env HOME)/2D_lifelong_map_matain/experiments/results/$(arg run_id)" />
+  <arg name="map_output_prefix" default="$(arg result_dir)/updated_map" />
+
+  <arg name="session_duration" default="3.0" />
+  <arg name="playback_rate" default="0.5" />
+  <arg name="playback_delay" default="3.0" />
+  <arg name="rviz" default="true" />
+  <arg name="run_ground_truth_logger" default="true" />
+  <arg name="run_session_logger" default="true" />
+
+  <arg name="source_scan_topic" default="/laser_scan_front/scan" />
+  <arg name="scan_topic" default="/scan" />
+  <arg name="map_frame" default="map" />
+  <arg name="odom_frame" default="odom" />
+  <arg name="base_frame" default="base_link" />
+
+  <!-- Manually calibrated against the GMapping reference map at the start of
+       dynamics_0. These values remain overridable if the map is regenerated. -->
+  <arg name="initial_pose_x" default="157.8565" />
+  <arg name="initial_pose_y" default="-19.1012" />
+  <arg name="initial_pose_yaw" default="0.2459" />
+
+  <!-- Reuse the already validated LILocBench map/AMCL/updater/logger chain. -->
+  <include file="$(find lifelong_map_maintain)/launch/lilocbench_static_map_pollution_test.launch">
+    <arg name="bag_file" value="$(arg bag_file)" />
+    <arg name="map_file" value="$(arg map_file)" />
+    <arg name="config" value="$(arg config)" />
+    <arg name="run_id" value="$(arg run_id)" />
+    <arg name="scenario_id" value="$(arg scenario_id)" />
+    <arg name="method_id" value="$(arg method_id)" />
+    <arg name="random_seed" value="$(arg random_seed)" />
+    <arg name="result_dir" value="$(arg result_dir)" />
+    <arg name="map_output_prefix" value="$(arg map_output_prefix)" />
+    <arg name="session_duration" value="$(arg session_duration)" />
+    <arg name="playback_rate" value="$(arg playback_rate)" />
+    <arg name="playback_delay" value="$(arg playback_delay)" />
+    <arg name="rviz" value="$(arg rviz)" />
+    <arg name="rviz_node_name" value="lilocbench_dynamics0_pollution_rviz" />
+    <arg name="bag_player_name" value="lilocbench_dynamics0_bag_player" />
+    <arg name="run_ground_truth_logger" value="$(arg run_ground_truth_logger)" />
+    <arg name="run_session_logger" value="$(arg run_session_logger)" />
+    <arg name="source_scan_topic" value="$(arg source_scan_topic)" />
+    <arg name="scan_topic" value="$(arg scan_topic)" />
+    <arg name="map_frame" value="$(arg map_frame)" />
+    <arg name="odom_frame" value="$(arg odom_frame)" />
+    <arg name="base_frame" value="$(arg base_frame)" />
+    <arg name="initial_pose_x" value="$(arg initial_pose_x)" />
+    <arg name="initial_pose_y" value="$(arg initial_pose_y)" />
+    <arg name="initial_pose_yaw" value="$(arg initial_pose_yaw)" />
+  </include>
+</launch>

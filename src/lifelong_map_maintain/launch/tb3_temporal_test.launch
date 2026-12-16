@@ -1,0 +1,259 @@
+<launch>
+  <!--
+    用途：在已保存的参考地图上运行完整的时序地图维护框架。
+
+    本文件会启动：Gazebo、TurtleBot3、map_server、AMCL、地图维护
+    节点，以及可选的 move_base、自动巡航、RViz 和评估记录节点。
+    它始终使用固定地图 + AMCL，不启动 GMapping。
+
+    地图分工：AMCL 使用不变的 /map 进行定位；move_base 使用
+    /lifelong_map_update/planning_map 进行规划。
+
+    适用场景：开发调试、静态基线和其他固定参考地图实验。
+    注意：默认不生成测试方块；需通过 run_test_box=true 显式启用。
+  -->
+  <arg name="model" default="burger" doc="burger, waffle, or waffle_pi" />
+  <arg name="x_pos" default="-4.0" />
+  <arg name="y_pos" default="0.0" />
+  <arg name="z_pos" default="0.0" />
+  <arg name="yaw" default="0.0" />
+  <arg name="gui" default="true" />
+  <arg name="rviz" default="true" />
+  <arg name="paused" default="false" />
+  <arg name="spawn_robot" default="true"
+       doc="Disable when the world already contains the TurtleBot3 model" />
+
+  <arg name="map_file"
+       default="$(find lifelong_map_maintain)/maps/temporal_benchmark/reference.yaml" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/default.yaml" />
+  <arg name="run_id" default="temporal_test_development" />
+  <arg name="scenario_id" default="S00_fixed_reference" />
+  <arg name="method_id" default="proposed" />
+  <arg name="random_seed" default="1" />
+  <arg name="run_proposed" default="true" />
+  <arg name="run_baseline" default="false" />
+  <arg name="baseline_mode" default="frozen" />
+  <arg name="run_evaluator" default="false" />
+  <arg name="run_ground_truth_logger" default="true" />
+  <arg name="run_session_logger" default="true" />
+  <arg name="candidate_min_cells" default="3"
+       doc="Minimum box-boundary candidate cells required for detection" />
+  <arg name="boundary_tolerance_cells" default="1"
+       doc="Reference-boundary tolerance used by evaluation only" />
+  <arg name="result_dir"
+       default="$(env HOME)/.ros/lifelong_map_results/$(arg run_id)" />
+  <arg name="map_output_prefix" default="$(arg result_dir)/updated_map" />
+  <arg name="auto_save_map_versions" default="false" />
+
+  <!-- Navigation uses the maintained planning map, while AMCL deliberately
+       remains tied to the immutable reference map on /map. -->
+  <arg name="run_navigation" default="true" />
+  <arg name="navigation_map_topic"
+       default="/lifelong_map_update/planning_map" />
+  <arg name="cmd_vel_topic" default="/cmd_vel" />
+  <arg name="odom_topic" default="/odom" />
+  <arg name="move_forward_only" default="false" />
+  <arg name="limit_navigation_rotation" default="false" />
+  <arg name="run_auto_patrol" default="false" />
+  <arg name="patrol_config"
+       default="$(find lifelong_map_maintain)/config/formal_patrol.yaml" />
+
+  <!-- Optional first temporal object. It is disabled for static validation. -->
+  <arg name="run_test_box" default="false" />
+  <arg name="box_x" default="-2.0" />
+  <arg name="box_y" default="-1.0" />
+  <arg name="box_spawn_after" default="5.0" />
+  <arg name="box_lifetime" default="20.0" />
+
+  <env name="TURTLEBOT3_MODEL" value="$(arg model)" />
+  <param name="use_sim_time" value="true" />
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"
+         value="$(find lifelong_map_maintain)/worlds/temporal_benchmark_static.world" />
+    <arg name="paused" value="$(arg paused)" />
+    <arg name="use_sim_time" value="true" />
+    <arg name="gui" value="$(arg gui)" />
+    <arg name="headless" value="false" />
+    <arg name="debug" value="false" />
+  </include>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro --inorder $(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro" />
+  <node if="$(arg spawn_robot)" pkg="gazebo_ros" type="spawn_model" name="spawn_turtlebot3"
+        args="-urdf -model turtlebot3_$(arg model) -x $(arg x_pos) -y $(arg y_pos) -z $(arg z_pos) -Y $(arg yaw) -param robot_description"
+        output="screen" />
+  <node pkg="robot_state_publisher" type="robot_state_publisher"
+        name="robot_state_publisher" output="screen">
+    <param name="publish_frequency" value="50.0" />
+  </node>
+
+  <!-- Immutable reference map. -->
+  <node pkg="map_server" type="map_server" name="map_server"
+        args="$(arg map_file)" output="screen">
+    <param name="frame_id" value="map" />
+  </node>
+
+  <!-- AMCL is the sole map -> odom authority in this launch. -->
+  <node pkg="amcl" type="amcl" name="amcl" output="screen">
+    <param name="use_map_topic" value="true" />
+    <param name="first_map_only" value="true" />
+    <param name="global_frame_id" value="map" />
+    <param name="odom_frame_id" value="odom" />
+    <param name="base_frame_id" value="base_footprint" />
+    <param name="tf_broadcast" value="true" />
+    <param name="transform_tolerance" value="0.5" />
+
+    <param name="initial_pose_x" value="$(arg x_pos)" />
+    <param name="initial_pose_y" value="$(arg y_pos)" />
+    <param name="initial_pose_a" value="$(arg yaw)" />
+    <param name="initial_cov_xx" value="0.04" />
+    <param name="initial_cov_yy" value="0.04" />
+    <param name="initial_cov_aa" value="0.01" />
+
+    <param name="min_particles" value="500" />
+    <param name="max_particles" value="2000" />
+    <param name="kld_err" value="0.02" />
+    <param name="kld_z" value="0.99" />
+    <param name="update_min_d" value="0.05" />
+    <param name="update_min_a" value="0.05" />
+    <param name="resample_interval" value="1" />
+    <param name="recovery_alpha_slow" value="0.0" />
+    <param name="recovery_alpha_fast" value="0.0" />
+
+    <param name="odom_model_type" value="diff-corrected" />
+    <param name="odom_alpha1" value="0.1" />
+    <param name="odom_alpha2" value="0.1" />
+    <param name="odom_alpha3" value="0.1" />
+    <param name="odom_alpha4" value="0.1" />
+
+    <param name="laser_model_type" value="likelihood_field" />
+    <param name="laser_max_beams" value="60" />
+    <param name="laser_z_hit" value="0.5" />
+    <param name="laser_z_rand" value="0.5" />
+    <param name="laser_sigma_hit" value="0.2" />
+    <param name="laser_likelihood_max_dist" value="2.0" />
+    <remap from="scan" to="scan" />
+  </node>
+
+  <node if="$(arg run_proposed)"
+        pkg="lifelong_map_maintain" type="lifelong_map_update_node"
+        name="lifelong_map_update" output="screen" required="true">
+    <!-- Load all algorithm defaults into this node's private namespace. -->
+    <rosparam command="load" file="$(arg config)" />
+    <param name="map_topic" value="map" />
+    <param name="scan_topic" value="scan" />
+    <param name="map_frame" value="map" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="random_seed" value="$(arg random_seed)" />
+    <param name="map_output_prefix" value="$(arg map_output_prefix)" />
+    <param name="auto_save_map_versions"
+           value="$(arg auto_save_map_versions)" />
+  </node>
+
+  <!-- Baselines deliberately reuse the updater's node name and output
+       interface, so loggers/evaluators remain method-independent. -->
+  <node if="$(arg run_baseline)"
+        pkg="lifelong_map_maintain" type="baseline_map_node.py"
+        name="lifelong_map_update" output="screen" required="true">
+    <rosparam command="load" file="$(arg config)" />
+    <param name="map_topic" value="map" />
+    <param name="scan_topic" value="scan" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="random_seed" value="$(arg random_seed)" />
+    <param name="baseline_mode" value="$(arg baseline_mode)" />
+  </node>
+
+  <!-- move_base does not publish map -> odom, so AMCL remains the only
+       authority for that transform. The map remap affects move_base only. -->
+  <group if="$(arg run_navigation)">
+    <node pkg="move_base" type="move_base" name="move_base"
+          output="screen">
+      <param name="base_local_planner"
+             value="dwa_local_planner/DWAPlannerROS" />
+      <rosparam command="load" ns="global_costmap"
+                file="$(find turtlebot3_navigation)/param/costmap_common_params_$(arg model).yaml" />
+      <rosparam command="load" ns="local_costmap"
+                file="$(find turtlebot3_navigation)/param/costmap_common_params_$(arg model).yaml" />
+      <rosparam command="load"
+                file="$(find turtlebot3_navigation)/param/local_costmap_params.yaml" />
+      <rosparam command="load"
+                file="$(find turtlebot3_navigation)/param/global_costmap_params.yaml" />
+      <rosparam command="load"
+                file="$(find turtlebot3_navigation)/param/move_base_params.yaml" />
+      <rosparam command="load"
+                file="$(find turtlebot3_navigation)/param/dwa_local_planner_params_$(arg model).yaml" />
+      <remap from="map" to="$(arg navigation_map_topic)" />
+      <remap from="cmd_vel" to="$(arg cmd_vel_topic)" />
+      <remap from="odom" to="$(arg odom_topic)" />
+      <param if="$(arg move_forward_only)"
+             name="DWAPlannerROS/min_vel_x" value="0.0" />
+      <param if="$(arg limit_navigation_rotation)"
+             name="DWAPlannerROS/max_vel_theta" value="0.06" />
+      <param if="$(arg limit_navigation_rotation)"
+             name="DWAPlannerROS/min_vel_theta" value="0.02" />
+    </node>
+  </group>
+
+  <node if="$(arg run_auto_patrol)" pkg="lifelong_map_maintain"
+        type="waypoint_patrol.py" name="waypoint_patrol" output="screen">
+    <rosparam command="load" file="$(arg patrol_config)" />
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="target_x" value="$(arg box_x)" />
+    <param name="target_y" value="$(arg box_y)" />
+    <param if="$(arg limit_navigation_rotation)" name="goal_timeout" value="180.0" />
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find lifelong_map_maintain)/rviz/static_benchmark.rviz"
+        output="screen" />
+
+  <node if="$(arg run_evaluator)" pkg="lifelong_map_maintain"
+        type="box_experiment_evaluator.py" name="box_experiment_evaluator"
+        output="screen" required="true">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="roi_margin" value="0.5" />
+    <param name="detection_recall" value="0.5" />
+    <param name="recovery_area" value="0.01" />
+    <param name="candidate_min_cells" value="$(arg candidate_min_cells)" />
+    <param name="boundary_tolerance_cells"
+           value="$(arg boundary_tolerance_cells)" />
+  </node>
+
+  <!-- Method-independent experiment artifacts.  These nodes only observe
+       topics and never feed information back into the mapping algorithm. -->
+  <node if="$(arg run_ground_truth_logger)"
+        pkg="lifelong_map_maintain" type="ground_truth_logger.py"
+        name="ground_truth_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="reference_map" value="$(arg map_file)" />
+    <param name="map_topic" value="/map" />
+    <param name="event_topic" value="/experiment/ground_truth_event" />
+  </node>
+
+  <node if="$(arg run_session_logger)"
+        pkg="lifelong_map_maintain" type="session_logger.py"
+        name="session_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="map_sync_tolerance" value="0.05" />
+    <param name="map_sync_timeout" value="2.0" />
+  </node>
+
+  <include if="$(arg run_test_box)"
+           file="$(find lifelong_map_maintain)/launch/temporal_test_box.launch">
+    <arg name="x" value="$(arg box_x)" />
+    <arg name="y" value="$(arg box_y)" />
+    <arg name="spawn_after" value="$(arg box_spawn_after)" />
+    <arg name="lifetime" value="$(arg box_lifetime)" />
+  </include>
+</launch>

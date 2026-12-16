@@ -1,0 +1,92 @@
+<launch>
+  <!--
+    用途：S4 永久移除实验。仿真启动时 unit_cylinder 仍存在，
+    在 remove_after 到达后由控制器删除，并发布 removal 真值事件。
+
+    本文件会间接启动 Gazebo、TurtleBot3、map_server、AMCL、
+    move_base、地图维护、全地图巡航、Session Logger 和真值记录器。
+    它不启动 GMapping，也不生成红色测试方块。
+
+    注意：不要从 world 文件中删除 unit_cylinder；它必须在实验
+    开始时与 reference map 中的初始占据保持一致。
+  -->
+  <arg name="model" default="burger" />
+  <arg name="x_pos" default="-4.0" />
+  <arg name="y_pos" default="0.0" />
+  <arg name="yaw" default="0.0" />
+  <arg name="gui" default="true" />
+  <arg name="rviz" default="true" />
+
+  <arg name="map_file"
+       default="$(find lifelong_map_maintain)/maps/temporal_benchmark/reference.yaml" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/default.yaml" />
+  <arg name="run_id" default="persistent_cylinder_removal_seed0001" />
+  <arg name="scenario_id" default="S04_persistent_removal" />
+  <arg name="random_seed" default="1" />
+  <arg name="method_id" default="proposed" />
+  <arg name="run_proposed" default="true" />
+  <arg name="run_baseline" default="false" />
+  <arg name="baseline_mode" default="frozen" />
+  <arg name="run_auto_patrol" default="true" />
+  <arg name="patrol_config"
+       default="$(find lifelong_map_maintain)/config/formal_patrol.yaml" />
+  <arg name="result_dir"
+       default="$(find lifelong_map_maintain)/../../experiments/results/$(arg run_id)" />
+
+  <!-- Exact model identity and geometry from temporal_benchmark_static.world. -->
+  <arg name="removal_model_name" default="unit_cylinder" />
+  <arg name="removal_x" default="1.78393" />
+  <arg name="removal_y" default="-1.24038" />
+  <arg name="removal_z" default="0.5" />
+  <arg name="removal_yaw" default="0.0" />
+  <arg name="removal_size_x" default="1.0" />
+  <arg name="removal_size_y" default="1.0" />
+  <arg name="remove_after" default="150.0"
+       doc="Simulation seconds before deleting the existing cylinder" />
+
+  <include file="$(find lifelong_map_maintain)/launch/tb3_temporal_test.launch">
+    <arg name="model" value="$(arg model)" />
+    <arg name="x_pos" value="$(arg x_pos)" />
+    <arg name="y_pos" value="$(arg y_pos)" />
+    <arg name="yaw" value="$(arg yaw)" />
+    <arg name="gui" value="$(arg gui)" />
+    <arg name="rviz" value="$(arg rviz)" />
+    <arg name="map_file" value="$(arg map_file)" />
+    <arg name="config" value="$(arg config)" />
+    <arg name="run_id" value="$(arg run_id)" />
+    <arg name="scenario_id" value="$(arg scenario_id)" />
+    <arg name="method_id" value="$(arg method_id)" />
+    <arg name="random_seed" value="$(arg random_seed)" />
+    <arg name="run_proposed" value="$(arg run_proposed)" />
+    <arg name="run_baseline" value="$(arg run_baseline)" />
+    <arg name="baseline_mode" value="$(arg baseline_mode)" />
+    <arg name="result_dir" value="$(arg result_dir)" />
+    <arg name="map_output_prefix" value="$(arg result_dir)/updated_map" />
+    <arg name="auto_save_map_versions" value="true" />
+    <arg name="run_navigation" value="true" />
+    <arg name="run_auto_patrol" value="$(arg run_auto_patrol)" />
+    <arg name="patrol_config" value="$(arg patrol_config)" />
+    <!-- The box evaluator is addition-specific; unified offline evaluation
+         handles this removal event from truth and session artifacts. -->
+    <arg name="run_evaluator" value="false" />
+    <arg name="run_ground_truth_logger" value="true" />
+    <arg name="run_session_logger" value="true" />
+    <arg name="run_test_box" value="false" />
+  </include>
+
+  <node pkg="lifelong_map_maintain"
+        type="persistent_object_removal_controller.py"
+        name="persistent_object_removal_controller"
+        output="screen" required="true">
+    <param name="model_name" value="$(arg removal_model_name)" />
+    <param name="remove_after" value="$(arg remove_after)" />
+    <param name="x" value="$(arg removal_x)" />
+    <param name="y" value="$(arg removal_y)" />
+    <param name="z" value="$(arg removal_z)" />
+    <param name="yaw" value="$(arg removal_yaw)" />
+    <param name="size_x" value="$(arg removal_size_x)" />
+    <param name="size_y" value="$(arg removal_size_y)" />
+    <param name="event_topic" value="/experiment/ground_truth_event" />
+  </node>
+</launch>

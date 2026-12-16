@@ -1,0 +1,17 @@
+# Deterministic full-view patrol around the temporal box at (-2.0, -1.0).
+# Each yaw points the robot's forward direction toward the box center.
+frame_id: map
+move_base_action: /move_base
+start_delay: 5.0
+server_timeout: 60.0
+goal_timeout: 60.0
+dwell_time: 3.0
+loop: true
+max_cycles: 0
+continue_on_failure: true
+
+waypoint_offsets:
+  - {name: west_view,  dx: -1.0, dy:  0.0}
+  - {name: north_view, dx:  0.0, dy:  1.0}
+  - {name: east_view,  dx:  1.0, dy:  0.0}
+  - {name: south_view, dx:  0.0, dy: -1.0}

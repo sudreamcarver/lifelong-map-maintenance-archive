@@ -1,0 +1,48 @@
+schema_version: '1.0'
+run_id: csmul_full_20261202_csmul_static_0_seed0001
+method: csmul
+scenario: static_0
+seed: 1
+algorithm_version: v1.0.0
+created_utc: '2026-12-02T12:42:11.697792+00:00'
+git:
+  commit: 8f6dd24f24d4254d3483cb1dbbf82eb957cd52b7
+  dirty: true
+  status_sha256: 9d1df7218ee0c0f7791188135b779b988fe87f4717da9de3b9a512513418089b
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: 3f3269f78f37
+  system: Linux
+  release: 7.3.6-arch1-2
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 16
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/csmul.yaml
+  sha256: 36e99f1248a531b3449994403e09e569e4a43557eef54b10de1e8da8106980df
+  bytes: 268
+- role: input
+  path: bag/static_0.bag
+  sha256: 5579090b35a48cf24a66fb1118899052218d2089f9b956788d5abee76e01f4ce
+  bytes: 141839376
+- role: ground_truth
+  path: lilocbench/map/reference.yaml
+  sha256: d47ba5992aeb3b0cb2ab7472111b2a28f3f9e844805a99a510872badce38e52d
+  bytes: 136
+- role: ground_truth
+  path: lilocbench/map/reference.pgm
+  sha256: 382614b964d9245e6a8a979366ac3e2025f05f5590418dd52993fea424b00be5
+  bytes: 1401910
+- role: other
+  path: src/lifelong_map_maintain/launch/lilocbench_csmul_comparison.launch
+  sha256: bb7936fbb02f6a2cd67f5e963355dab336a32c89897a3f8ba124f85835183307
+  bytes: 2426
+- role: other
+  path: src/lifelong_map_maintain/launch/lilocbench_comparison_common.launch
+  sha256: 0099b3fafaa8e7d7588394ff23cbf5d1b7ac49196b3647a36cbcca43fb5263e3
+  bytes: 7806
+notes: Identical-bag repeats; frozen AMCL map; external map layers are aliases.

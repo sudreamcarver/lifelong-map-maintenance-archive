@@ -1,0 +1,51 @@
+{
+  "aggregate": {
+    "final_map_version": 0,
+    "max_effective_false_addition_cells": 0,
+    "max_effective_false_removal_cells": 0,
+    "max_global_false_addition_cells": 20,
+    "max_global_false_removal_cells": 6,
+    "max_update_ms": 8225.6,
+    "mean_global_false_addition_cells": 8.349514563106796,
+    "mean_global_false_removal_cells": 1.8640776699029127,
+    "mean_tolerant_add_f1": null,
+    "mean_tolerant_add_iou": null,
+    "mean_tolerant_remove_f1": 0.2998337111831905,
+    "mean_tolerant_remove_iou": 0.23956859971711464,
+    "mean_update_ms": 5466.706504854369,
+    "sessions_with_planning_changes": 43
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 1,
+  "events": [
+    {
+      "candidate_detected": true,
+      "candidate_detection_latency_s": 2265.1440000000002,
+      "detection_latency_s": 3834.1640000000007,
+      "detection_observation_s": null,
+      "detection_right_censored": false,
+      "end_time": null,
+      "event_id": "unit_cylinder_persistent_removal",
+      "expected_class": "persistent",
+      "max_tolerant_recall": 0.6607142857142857,
+      "planning_promotion_latency_s": 3653.1639999999998,
+      "polarity": "REMOVAL",
+      "recovery_evaluable": false,
+      "recovery_latency_s": null,
+      "recovery_right_censored": false,
+      "reference_commit_latency_s": null,
+      "reference_committed": false,
+      "semi_static_promoted": true,
+      "start_time": 321.606
+    }
+  ],
+  "method_id": "proposed",
+  "run_id": "formal_v1a_S04_P_seed0001",
+  "scenario_id": "S04_persistent_removal",
+  "schema_version": "1.0",
+  "session_count": 103
+}

@@ -1,0 +1,19 @@
+{
+  "checks_executed": 2227,
+  "checks_passed": 2227,
+  "error_count": 0,
+  "errors": [],
+  "run_id": "formal_v1a_S03_P_seed0002",
+  "schema_version": "1.0",
+  "status": "PASS",
+  "summary": {
+    "ground_truth_events": 1,
+    "map_versions": 1,
+    "raw_ground_truth_messages": 1,
+    "semantic_deltas": 13,
+    "sessions": 103,
+    "snapshots": 309
+  },
+  "warning_count": 0,
+  "warnings": []
+}

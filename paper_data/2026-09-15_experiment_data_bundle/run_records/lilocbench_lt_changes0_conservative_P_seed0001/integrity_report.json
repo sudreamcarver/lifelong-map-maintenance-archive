@@ -1,0 +1,28 @@
+{
+  "checks_executed": 2160,
+  "checks_passed": 2158,
+  "error_count": 2,
+  "errors": [
+    {
+      "code": "session_sequence",
+      "message": "session IDs are duplicated or discontinuous"
+    },
+    {
+      "code": "orphan_delta",
+      "message": "a semantic delta has no matching session"
+    }
+  ],
+  "run_id": "lilocbench_lt_changes0_conservative_P_seed0001",
+  "schema_version": "1.0",
+  "status": "FAIL",
+  "summary": {
+    "ground_truth_events": 0,
+    "map_versions": 1,
+    "raw_ground_truth_messages": 0,
+    "semantic_deltas": 33,
+    "sessions": 98,
+    "snapshots": 294
+  },
+  "warning_count": 0,
+  "warnings": []
+}

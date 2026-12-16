@@ -1,0 +1,126 @@
+changed_cells_topic: /changed_cells
+ground_truth_logger:
+  event_topic: /experiment/ground_truth_event
+  map_topic: /map
+  reference_map: /root/2D_lifelong_map_matain/lilocbench/map/reference.yaml
+  result_dir: /root/2D_lifelong_map_matain/experiments/results/lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  run_id: lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  scenario_id: static_0
+likelihood_field_topic: /likelihood_field
+lilocbench_amcl:
+  base_frame_id: base_link
+  beam_skip_distance: 0.5
+  beam_skip_threshold: 0.3
+  do_beamskip: false
+  first_map_only: true
+  force_update_after_initialpose: false
+  force_update_after_set_map: false
+  global_frame_id: map
+  gui_publish_rate: -1.0
+  initial_cov_aa: 0.02
+  initial_cov_xx: 0.04
+  initial_cov_yy: 0.04
+  initial_pose_a: 2.518683672
+  initial_pose_x: -18.9056472778
+  initial_pose_y: 3.2957205772
+  kld_err: 0.02
+  kld_z: 0.99
+  laser_lambda_short: 0.1
+  laser_likelihood_max_dist: 2.0
+  laser_max_beams: 100
+  laser_max_range: -1.0
+  laser_min_range: -1.0
+  laser_model_type: likelihood_field
+  laser_sigma_hit: 0.2
+  laser_z_hit: 0.8
+  laser_z_max: 0.05
+  laser_z_rand: 0.2
+  laser_z_short: 0.1
+  max_particles: 3000
+  min_particles: 500
+  odom_alpha1: 0.1
+  odom_alpha2: 0.1
+  odom_alpha3: 0.1
+  odom_alpha4: 0.1
+  odom_alpha5: 0.1
+  odom_frame_id: odom
+  odom_model_type: omni-corrected
+  recovery_alpha_fast: 0.0
+  recovery_alpha_slow: 0.0
+  resample_interval: 1
+  restore_defaults: false
+  save_pose_rate: 0.5
+  tf_broadcast: true
+  transform_tolerance: 0.5
+  update_min_a: 0.05
+  update_min_d: 0.05
+  use_map_topic: true
+lilocbench_bag_tf_filter:
+  drop_pairs:
+  - map->odom
+  - base_link->scan_front_link
+  input_topic: /lilocbench/bag_tf
+  output_topic: /tf
+map_server:
+  frame_id: map
+map_topic: /map
+map_updater:
+  N_skip_anomalous: 2
+  base_frame: base_link
+  buffer_size: 10
+  counters_change_threshold: 7
+  final_chunk_skip_fraction: 0.02
+  init_buffers: false
+  map_frame: map
+  max_anomalous_beam_fraction: 0.8
+  max_beam_range: 18.0
+  max_range_tol: 0.8
+  max_trusted_angular_velocity: 12
+  min_angle_increment: 0.1
+  min_angular_displacement: 45.0
+  min_chunk_skip_length: 0.15
+  min_idle_distance: 1.6
+  min_idle_duration: 1.2
+  min_linear_displacement: 0.4
+  min_search_window_halfwidth_degrees: 4.0
+  odom_topic: /dingo_velocity_controller/odom
+  pairing_distance_1: 0.15
+  pairing_distance_2: 0.28
+  pairing_distance_saturation: 0.3
+  radius_1: 0.1
+  radius_2: 0.2
+  range_1_pair: 0.2
+  range_1_search: 0.0
+  range_2_pair: 10.0
+  range_2_search: 10.0
+  scan_topic: /scan
+  scan_update_interval: 0.3
+  skip_fraction_false_positive: 0.02
+  update_map_online: true
+  virtual_to_measured_beam_ratio: 1
+  visualize_debug_stuff: false
+  visualize_on_rviz: false
+processed_map_topic: /processed_map
+rosdistro: 'noetic
+
+  '
+roslaunch:
+  uris:
+    host_localhost__38357: http://localhost:38357/
+rosversion: '1.17.4
+
+  '
+run_id: 13da3044-e74a-11f1-a6f6-313226892f5c
+session_logger:
+  map_sync_timeout: 2.0
+  map_sync_tolerance: 0.05
+  method_id: stefanini_iros2022
+  result_dir: /root/2D_lifelong_map_matain/experiments/results/lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  run_id: lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  scenario_id: static_0
+stefanini_output_adapter:
+  result_dir: /root/2D_lifelong_map_matain/experiments/results/lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  run_id: lilocbench_comparison_20261123_222755_stefanini_static_0_seed0002
+  scenario_id: static_0
+  session_duration: 5.0
+use_sim_time: true

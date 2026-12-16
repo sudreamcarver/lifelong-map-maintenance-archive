@@ -1,0 +1,10 @@
+figure,png,pdf,caption
+fig01_system_overview,fig01_system_overview.png,fig01_system_overview.pdf,System overview from localized scans to staged maps and atomic history.
+fig02_temporal_memory_and_fsm,fig02_temporal_memory_and_fsm.png,fig02_temporal_memory_and_fsm.pdf,Multi-scale confidence and reversible addition/removal state machines.
+fig03_experimental_design,fig03_experimental_design.png,fig03_experimental_design.pdf,"Controlled map, patrol, changed objects, and the complete evaluation matrix."
+fig04_controlled_duration_response,fig04_controlled_duration_response.png,fig04_controlled_duration_response.pdf,Planning and spatial response as obstacle duration increases.
+fig05_controlled_lifecycle,fig05_controlled_lifecycle.png,fig05_controlled_lifecycle.pdf,Candidate and semi-static state trajectories for persistent addition and removal.
+fig05b_controlled_map_outputs,fig05b_controlled_map_outputs.png,fig05b_controlled_map_outputs.pdf,Final controlled planning-map additions and removals against ground-truth footprints.
+fig06_lilocbench_profile_comparison,fig06_lilocbench_profile_comparison.png,fig06_lilocbench_profile_comparison.pdf,Conservative versus Compressed-Time behavior on LILocBench.
+fig07_lilocbench_spatial_heatmaps,fig07_lilocbench_spatial_heatmaps.png,fig07_lilocbench_spatial_heatmaps.pdf,Spatial distribution of state transitions and reference commits.
+fig08_runtime_and_memory,fig08_runtime_and_memory.png,fig08_runtime_and_memory.pdf,Representative session processing time and algorithm resident memory.

@@ -1,0 +1,36 @@
+schema_version: '1.0'
+run_id: lilocbench_static0_P_seed0003
+method: proposed
+scenario: LILOC_STATIC_0
+seed: 3
+algorithm_version: v1.0.0
+created_utc: '2026-09-09T05:47:09.314442+00:00'
+git:
+  commit: 55939241e22c1396c93a8eed00f856cdcbd951c6
+  dirty: false
+  status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: 5750a0011a0c
+  system: Linux
+  release: 6.18.49-2-lts
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 8
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/default.yaml
+  sha256: 106cb877e64f549ce5e3425edcd426c0d0c8700fea60fd71d9cfd096e2c59bbd
+  bytes: 1993
+- role: input
+  path: bag/static_0.bag
+  sha256: 5579090b35a48cf24a66fb1118899052218d2089f9b956788d5abee76e01f4ce
+  bytes: 141839376
+- role: ground_truth
+  path: lilocbench/map/reference.yaml
+  sha256: d47ba5992aeb3b0cb2ab7472111b2a28f3f9e844805a99a510872badce38e52d
+  bytes: 136
+notes: ''

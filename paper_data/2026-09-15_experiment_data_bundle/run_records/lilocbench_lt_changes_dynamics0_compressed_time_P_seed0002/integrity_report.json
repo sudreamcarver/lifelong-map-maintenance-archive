@@ -1,0 +1,19 @@
+{
+  "checks_executed": 2905,
+  "checks_passed": 2905,
+  "error_count": 0,
+  "errors": [],
+  "run_id": "lilocbench_lt_changes_dynamics0_compressed_time_P_seed0002",
+  "schema_version": "1.0",
+  "status": "PASS",
+  "summary": {
+    "ground_truth_events": 0,
+    "map_versions": 24,
+    "raw_ground_truth_messages": 0,
+    "semantic_deltas": 102,
+    "sessions": 128,
+    "snapshots": 384
+  },
+  "warning_count": 0,
+  "warnings": []
+}

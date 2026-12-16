@@ -1,0 +1,30 @@
+{
+  "aggregate": {
+    "final_map_version": 24,
+    "max_effective_false_addition_cells": 429,
+    "max_effective_false_removal_cells": 0,
+    "max_global_false_addition_cells": 430,
+    "max_global_false_removal_cells": 8,
+    "max_update_ms": 3860.732748,
+    "mean_global_false_addition_cells": 196.8203125,
+    "mean_global_false_removal_cells": 2.4375,
+    "mean_tolerant_add_f1": null,
+    "mean_tolerant_add_iou": null,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 2083.5345270078124,
+    "sessions_with_planning_changes": 121
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 0,
+  "events": [],
+  "method_id": "proposed",
+  "run_id": "lilocbench_lt_changes_dynamics0_compressed_time_P_seed0003",
+  "scenario_id": "LILOC_LT_CHANGES_DYNAMICS_0_COMPRESSED_TIME",
+  "schema_version": "1.0",
+  "session_count": 128
+}

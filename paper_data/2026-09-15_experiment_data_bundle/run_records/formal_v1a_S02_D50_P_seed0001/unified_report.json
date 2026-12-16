@@ -1,0 +1,45 @@
+{
+  "aggregate": {
+    "final_map_version": 0,
+    "max_effective_false_addition_cells": 17,
+    "max_effective_false_removal_cells": 0,
+    "max_global_false_addition_cells": 36,
+    "max_global_false_removal_cells": 0,
+    "max_update_ms": 6358.33,
+    "mean_global_false_addition_cells": 1.6615384615384616,
+    "mean_global_false_removal_cells": 0,
+    "mean_tolerant_add_f1": 0.0,
+    "mean_tolerant_add_iou": 0.0,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 5647.890307692308,
+    "sessions_with_planning_changes": 3
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 1,
+  "events": [
+    {
+      "detection_latency_s": null,
+      "detection_observation_s": 3775.398,
+      "detection_right_censored": true,
+      "end_time": 3381.537,
+      "event_id": "temporal_test_box_spawn",
+      "expected_class": "transient",
+      "max_tolerant_recall": 0.0,
+      "polarity": "ADDITION",
+      "recovery_evaluable": false,
+      "recovery_latency_s": null,
+      "recovery_right_censored": false,
+      "start_time": 321.222
+    }
+  ],
+  "method_id": "proposed",
+  "run_id": "formal_v1a_S02_D50_P_seed0001",
+  "scenario_id": "S02_D50",
+  "schema_version": "1.0",
+  "session_count": 65
+}

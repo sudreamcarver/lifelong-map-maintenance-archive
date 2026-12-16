@@ -1,0 +1,17 @@
+metric,value
+touched_cells,903
+max_touch_count,9
+candidate_touched_cells,903
+semi_static_touched_cells,558
+reference_committed_cells,220
+planning_state_touched_cells,524
+final_diff_free_to_occupied,407
+final_diff_occupied_to_free,8
+transition_add_candidate->semi_static_occupied,584
+transition_add_candidate->stable_free,147
+transition_remove_candidate->semi_static_free,8
+transition_semi_static_free->stable_free,8
+transition_semi_static_occupied->stable_free,177
+transition_semi_static_occupied->stable_occupied,212
+transition_stable_free->add_candidate,932
+transition_stable_occupied->remove_candidate,8

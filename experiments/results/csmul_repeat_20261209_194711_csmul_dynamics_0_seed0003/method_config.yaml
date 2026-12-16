@@ -1,0 +1,8 @@
+# Eq.12/13 and Table 1; other values are explicit reconstruction assumptions.
+beta: 0.6666666666666666
+alpha: 0.2
+# Table 1 reports tau_dis=2.0 without a unit; interpret as grid cells here.
+tolerance_cells: 2.0
+views: 5
+min_translation: 0.2
+min_rotation: 0.1745329252

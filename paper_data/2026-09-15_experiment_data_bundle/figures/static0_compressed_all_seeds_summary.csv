@@ -1,0 +1,4 @@
+run,touched_cells,max_touch_count,candidate_touched_cells,reference_committed_cells,final_diff_counts
+lilocbench_static0_compressed_time_P_seed0001,136,6,136,54,{'free_to_occupied': 100}
+lilocbench_static0_compressed_time_P_seed0002,148,6,148,50,{'free_to_occupied': 112}
+lilocbench_static0_compressed_time_P_seed0003,147,6,147,49,{'free_to_occupied': 111}

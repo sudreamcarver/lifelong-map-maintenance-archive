@@ -1,0 +1,30 @@
+{
+  "aggregate": {
+    "final_map_version": 0,
+    "max_effective_false_addition_cells": 0,
+    "max_effective_false_removal_cells": 0,
+    "max_global_false_addition_cells": 0,
+    "max_global_false_removal_cells": 0,
+    "max_update_ms": 4364.932038,
+    "mean_global_false_addition_cells": 0,
+    "mean_global_false_removal_cells": 0,
+    "mean_tolerant_add_f1": null,
+    "mean_tolerant_add_iou": null,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 2521.80384812963,
+    "sessions_with_planning_changes": 0
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 0,
+  "events": [],
+  "method_id": "proposed",
+  "run_id": "lilocbench_static0_P_seed0003",
+  "scenario_id": "LILOC_STATIC_0",
+  "schema_version": "1.0",
+  "session_count": 108
+}

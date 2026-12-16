@@ -1,0 +1,32 @@
+schema_version: '1.0'
+run_id: formal_v1a_S02_D50_P_seed0002
+method: proposed
+scenario: S02_D50
+seed: 2
+algorithm_version: v1.0.0
+created_utc: '2026-08-27T12:44:42.345661+00:00'
+git:
+  commit: 9636b9e9e39135253de827f57a549e2757be6381
+  dirty: false
+  status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: f3edfa40e2aa
+  system: Linux
+  release: 6.18.46-1-lts
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 8
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/default.yaml
+  sha256: 106cb877e64f549ce5e3425edcd426c0d0c8700fea60fd71d9cfd096e2c59bbd
+  bytes: 1993
+- role: scenario_config
+  path: experiments/configs/formal_v1_accelerated.yaml
+  sha256: 82dca153610ef4dee9a8f6fb0da7c42ec324cde681878b5c95cc1a1dd3e0dd08
+  bytes: 1192
+notes: ''

@@ -1,0 +1,85 @@
+<launch>
+  <!--
+    用途：执行红色方块出现实验，是 tb3_temporal_test.launch 的
+    方块场景封装入口。
+
+    本文件会间接启动：Gazebo、TurtleBot3、固定参考地图、AMCL、
+    move_base、地图维护节点、方块真值控制器和方块评估器。
+    它不启动 GMapping。
+
+    生命周期：box_spawn_after 控制生成时刻；box_lifetime >= 0
+    表示指定时间后删除，box_lifetime < 0 表示一直保留到实验结束。
+
+    适用场景：S2 短期时长实验和 S3 持续新增障碍实验。
+    注意：此入口已包含方块控制器，不要再同时启动
+    temporal_test_box.launch，否则会发生同名 Gazebo model 冲突。
+  -->
+  <arg name="model" default="burger" />
+  <arg name="x_pos" default="-4.0" />
+  <arg name="y_pos" default="0.0" />
+  <arg name="yaw" default="0.0" />
+  <arg name="gui" default="true" />
+  <arg name="rviz" default="true" />
+
+  <arg name="map_file"
+       default="$(find lifelong_map_maintain)/maps/temporal_benchmark/reference.yaml" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/fast_demo.yaml" />
+  <arg name="run_id" default="transient_box_seed0001" />
+  <arg name="scenario_id" default="S10_transient_box" />
+  <arg name="random_seed" default="1" />
+  <arg name="method_id" default="proposed" />
+  <arg name="run_proposed" default="true" />
+  <arg name="run_baseline" default="false" />
+  <arg name="baseline_mode" default="frozen" />
+  <arg name="candidate_min_cells" default="3" />
+  <arg name="boundary_tolerance_cells" default="1" />
+  <arg name="run_auto_patrol" default="false" />
+  <arg name="patrol_config"
+       default="$(find lifelong_map_maintain)/config/formal_patrol.yaml" />
+  <arg name="result_dir"
+       default="$(find lifelong_map_maintain)/../../experiments/results/$(arg run_id)"
+       doc="Defaults to the workspace experiment directory derived from run_id" />
+
+  <!-- Position previously selected in the benchmark world. -->
+  <arg name="box_x" default="-2.0" />
+  <arg name="box_y" default="-1.0" />
+  <arg name="box_spawn_after" default="10.0"
+       doc="Simulation seconds before the box appears" />
+  <arg name="box_lifetime" default="20.0"
+       doc="Simulation seconds for which the box remains present" />
+
+  <include file="$(find lifelong_map_maintain)/launch/tb3_temporal_test.launch">
+    <arg name="model" value="$(arg model)" />
+    <arg name="x_pos" value="$(arg x_pos)" />
+    <arg name="y_pos" value="$(arg y_pos)" />
+    <arg name="yaw" value="$(arg yaw)" />
+    <arg name="gui" value="$(arg gui)" />
+    <arg name="rviz" value="$(arg rviz)" />
+    <arg name="map_file" value="$(arg map_file)" />
+    <arg name="config" value="$(arg config)" />
+    <arg name="run_id" value="$(arg run_id)" />
+    <arg name="scenario_id" value="$(arg scenario_id)" />
+    <arg name="method_id" value="$(arg method_id)" />
+    <arg name="random_seed" value="$(arg random_seed)" />
+    <arg name="run_proposed" value="$(arg run_proposed)" />
+    <arg name="run_baseline" value="$(arg run_baseline)" />
+    <arg name="baseline_mode" value="$(arg baseline_mode)" />
+    <arg name="result_dir" value="$(arg result_dir)" />
+    <arg name="map_output_prefix"
+         value="$(arg result_dir)/updated_map" />
+    <arg name="auto_save_map_versions" value="true" />
+    <arg name="run_navigation" value="true" />
+    <arg name="run_auto_patrol" value="$(arg run_auto_patrol)" />
+    <arg name="patrol_config" value="$(arg patrol_config)" />
+    <arg name="run_evaluator" value="true" />
+    <arg name="candidate_min_cells" value="$(arg candidate_min_cells)" />
+    <arg name="boundary_tolerance_cells"
+         value="$(arg boundary_tolerance_cells)" />
+    <arg name="run_test_box" value="true" />
+    <arg name="box_x" value="$(arg box_x)" />
+    <arg name="box_y" value="$(arg box_y)" />
+    <arg name="box_spawn_after" value="$(arg box_spawn_after)" />
+    <arg name="box_lifetime" value="$(arg box_lifetime)" />
+  </include>
+</launch>

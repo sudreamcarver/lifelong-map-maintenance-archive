@@ -1,0 +1,36 @@
+schema_version: '1.0'
+run_id: lilocbench_lt_changes0_compressed_time_P_seed0002
+method: proposed
+scenario: LILOC_LT_CHANGES_0_COMPRESSED_TIME
+seed: 2
+algorithm_version: v1.0.0-compressed-time
+created_utc: '2026-09-09T04:23:32.496422+00:00'
+git:
+  commit: 18e479b4974958fcd55f9c9f7943813a5ef9c189
+  dirty: false
+  status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: b2b6112cea57
+  system: Linux
+  release: 6.18.49-2-lts
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 8
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/lilocbench_compressed_time.yaml
+  sha256: 48f8c35f8f41670d39344556bb49264f8475d3fb84096ae407de63b1605e4c58
+  bytes: 2367
+- role: input
+  path: bag/lt_changes_0.bag
+  sha256: 638f9ee912302bb252a32aeb146fb96337fb5ac7c09556e58aa462b7cb5ca830
+  bytes: 103773946
+- role: ground_truth
+  path: lilocbench/map/reference.yaml
+  sha256: d47ba5992aeb3b0cb2ab7472111b2a28f3f9e844805a99a510872badce38e52d
+  bytes: 136
+notes: ''

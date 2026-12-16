@@ -1,0 +1,541 @@
+% Manuscript prepared for submission to Robotica.
+% English version translated from paper/ROB_CN/paper/main.tex.
+% Replace all TODO fields before submission.
+\documentclass[DTMColor]{ROB-New}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\setlength{\emergencystretch}{1em}
+
+\graphicspath{{figures/}}
+\newcommand{\TODOAUTHOR}[1]{\textcolor{red}{[TODO: #1]}}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+\begin{document}
+
+\authormark{Author et al.}
+\articletype{RESEARCH ARTICLE}
+\jnlPage{1}{1}
+\jyear{2026}
+\jdoi{10.1017/xxxxx}
+
+\title{Multi-Scale Temporal Memory for Lifelong 2D Occupancy Map Maintenance}
+
+\author[1]{\TODOAUTHOR{Full Author Name}\hyperlink{corr}{*}}
+\address[1]{\TODOAUTHOR{Institution, Street address, City, Postcode, Country}}
+\address{\hypertarget{corr}{*}Corresponding author. \email{TODO-email}}
+
+\received{xx xxx 2026}
+\revised{xx xxx 2026}
+\accepted{xx xxx 2026}
+
+\abstract{Mobile robots operating for long periods in indoor environments need maps that reflect persistent environmental changes without retaining temporary clutter. Two-dimensional occupancy grids are widely used for localization and navigation, but single or short-term laser observations often cannot distinguish newly appeared obstacles from temporarily placed objects. Temporal occupancy grids and map-updating methods rely mainly on preset time scales or update rules, yet it remains unclear how accumulated evidence should determine whether a discrepancy merits entry. This paper proposes a 2D occupancy-map maintenance method that separates evidence accumulation from map publication and shows that staged decisions preserve stability while admitting persistent change. The method combines bounded session evidence, explicit visibility states, multi-scale temporal memory, and a reversible publication policy. Changes supported in time and space first enter the planning map and are committed to the reference map only after further confirmation. Controlled experiments show that the method filters short-lived objects lasting only a few sessions and admits persistent additions and removals to the planning map after sustained observation. On static and dynamic real-world sequences, the Conservative Profile keeps the map unchanged, whereas two external updating methods retain differences near boundaries. The Compressed-Time Profile enables reference updates in long-term change sequences but is more sensitive to static boundaries. These results show that map maintenance requires staged, reversible judgments about persistence beyond change detection, preventing short-lived occupancy evidence from polluting the map. The framework provides a configurable decision interface for service, logistics, and inspection robots, supporting localization, planning, and map version management.}
+
+\maketitle
+
+\section{Introduction}
+
+Mobile robots often return to familiar indoor spaces after people have passed, objects have been placed, or furniture has been moved. Their maps must retain the structure that remains useful while accommodating changes that persist. Two-dimensional occupancy grids provide a compact representation for this task and are widely used for localization and navigation \cite{elfes1989occupancy,moravec1985high,elfes1987sonar,thrun2005probabilistic}. Yet a disagreement between a laser scan and the stored grid does not reveal why the scene has changed. Rebuilding the map can discard useful history, whereas integrating every discrepancy can preserve temporary clutter or pose-induced errors.
+
+The central difficulty is deciding when an observed discrepancy deserves a place in the maintained map. A temporary object and a permanent obstacle may produce the same initial measurements, so the robot needs evidence collected over time. Waiting for that evidence protects the map from short-lived changes but delays adaptation to lasting ones. Temporal occupancy grids classify activity across observation windows \cite{arbuckle2002temporal,mitsou2007temporal}, while dynamic maps retain observations at different forgetting rates \cite{biber2005dynamic}. Occupancy-transition models also support lifelong localization \cite{tipaldi2013lifelong,meyerdelius2012occupancy,saarinen2012independent}, and dynamic grid extensions model short-term motion within individual cells \cite{wessner2018extending}. These approaches motivate our central design choice: the system can accumulate evidence of a change before deciding to publish it.
+
+We implement this separation as a maintenance layer that receives an existing occupancy grid and localized planar laser scans. The maintenance layer accumulates bounded evidence per cell, checks support for the same cell across revisits and between neighboring cells, and advances each cell's change through candidate, semi-static, and stable states in turn. For occluded or unvisited cells, the maintenance layer accumulates neither occupied nor free evidence. When a semi-static change receives sufficient support, the maintenance layer allows it to enter the planning map, while the localization-map interface still retains the committed reference map. If subsequent observations further confirm the change, the maintenance layer permits it to be committed to the reference map, thereby creating a recoverable map version and a semantic delta describing the grid-state transition. Through this staged processing, the maintenance layer gives accumulated evidence different publication consequences at different persistence levels.
+
+The main contributions are as follows:
+\begin{enumerate}
+\item We build a visibility-aware evidence interface that bounds each cell to one weighted contribution per session. Explicit observation states prevent repeated scans from becoming independent visits and missing visibility from becoming free-space evidence.
+\item We combine multi-scale occupancy memory with change episodes and revisit statistics. The representation tracks time-separated support, contradictions, and baseline recovery to distinguish sustained evidence from repeated measurements within the same continuous observation interval.
+\item We propose a reversible publication policy for obstacle addition and removal. Region-level decisions and per-cell eligibility connect temporal support to candidate formation, semi-static planning updates, and stable reference commitment.
+\item We implement the method in ROS with transactional map versions and evaluate it using controlled change events and repeated real-data replays. Comparisons with two external updating methods quantify map preservation under static and short-term dynamic observations.
+\end{enumerate}
+
+The evaluation links controlled obstacle lifetimes to map-publication behavior, then examines preservation and adaptation on LILocBench. Two temporal profiles expose the effect of choosing conservative or faster publication, and external comparisons measure retained map differences. Section~\ref{sec:scope} defines the experimental scope and the interpretation of these comparisons.
+
+\section{Related Work}
+
+\subsection{Temporal and Dynamic Occupancy Representations}
+
+Classical occupancy mapping estimates an occupancy variable for each grid cell \cite{elfes1989occupancy,moravec1985high,elfes1987sonar}, with probabilistic formulations summarized by Thrun et al.~\cite{thrun2005probabilistic}. Octree-based representations extend the idea to three dimensions \cite{hornung2013octomap}. Grid-based SLAM commonly estimates the map with Rao--Blackwellized particle filters \cite{grisetti2007improved}, scan matching \cite{kohlbrecher2011hector}, or pose-graph optimization with loop closure \cite{hess2016cartographer}; broader surveys and factor-graph formulations describe the design space \cite{cadena2016past,dellaert2017factor}. These representations provide the static substrate that our maintenance layer updates.
+
+Temporal occupancy grids classify activity across observation windows \cite{arbuckle2002temporal,mitsou2007temporal}. Biber and Duckett maintained laser maps at several forgetting rates, allowing recent and persistent structure to coexist \cite{biber2005dynamic}. Tipaldi et al. modeled per-cell occupancy transitions with hidden Markov models and integrated the dynamics into a Rao--Blackwellized particle filter for lifelong localization \cite{tipaldi2013lifelong}. Meyer-Delius et al. represented changing occupancy with explicit transition models \cite{meyerdelius2012occupancy}, and Saarinen et al. used independent Markov chains per cell \cite{saarinen2012independent}. Dynamic occupancy grids further model short-term motion and visibility \cite{wessner2018extending}. Together, these representations show how a map can retain evidence over different time horizons. We use this temporal structure to support publication decisions, combining it with bounded session evidence, time-separated revisits, and spatial support. Our maintenance layer receives externally localized scans and uses the resulting evidence to decide when discrepancies may enter planning and reference maps.
+
+\subsection{Long-Term Map Updating}
+
+Map updating must distinguish environmental change from temporary obstacles and pose error. Dynamic SLAM systems treat moving objects as outliers or augment the state with their trajectories \cite{hahnel2003map,wolf2004online,biswas2002object,walcottbryant2012dynamic}. Dense dynamic-scene methods segment moving objects before mapping \cite{bescos2018dynaslam}, while 3D map-cleaning methods remove dynamic points from accumulated maps \cite{lim2021erasor,schmid2023dynablox}. Temporary local maps support localization in semi-static environments without immediately replacing the global map \cite{meyerdelius2010temporary}. Stefanini et al. gate 2D lidar map updates using localization reliability and provide recovery after localization loss \cite{stefanini2023safe}. The earlier Stefanini updater provides a 2D lidar baseline for efficient map revision \cite{stefanini2022efficient}. CSMUL combines contribution-based localization with ray-casting anomaly detection and multi-view voting for map updates \cite{jiang2024csmul}. Other work summarizes experience for lifelong localization \cite{dymczyk2015gist}, adapts local maps \cite{banerjee2019adaptive}, trims or replaces submaps \cite{lazaro2018efficient,li2024submap}, estimates ray-bundle impact factors \cite{breitfuss2024raybundle}, automates map updating \cite{delobel2017automated,chen2021mapupdating}, and predicts map states over time \cite{wang2020timeseries}. These methods address complementary parts of the update process: reliable localization, anomaly detection, spatial support, and long-term bookkeeping. Our method adds an explicit temporal publication policy after session acceptance. It accumulates evidence at multiple time scales and applies reversible addition and removal transitions before reference commitment.
+
+Reliable place recognition and localization are prerequisites for attributing observations to the same map. Appearance-based methods \cite{cummins2008fabmap,galvezlopez2012dbow2} and modern visual SLAM systems \cite{murartal2017orbslam2,campos2021orbslam3} provide global localization and loop closure. Our maintenance layer assumes such an upstream estimate and focuses on the decision that follows: whether an observed discrepancy should alter the maintained map.
+
+\subsection{Evaluation in Changing Indoor Environments}
+
+Map change and localization quality are coupled, complicating long-term evaluation. LILocBench provides four types of indoor trajectories---static, dynamic, long-term change, and combined change---together with 2D lidar, odometry, and trajectory ground truth \cite{trekel2025lilocbench}. Other long-term autonomy datasets include OpenLORIS-Scene \cite{shi2020openloris}, the University of Michigan North Campus dataset \cite{carlevaris2016nclt}, Oxford RobotCar \cite{maddern2016robotcar}, and KITTI \cite{geiger2012kitti}. These datasets differ markedly in sensor modality, environment type, and duration; we therefore choose LILocBench because it provides repeated 2D lidar trajectories and covers controlled static, dynamic, and long-term change conditions. We use GMapping to build a fixed reference grid from LILocBench's mapping bag and evaluate map maintenance on four subsequent sequences. This allows us to examine how the same maintenance strategy responds to different types of environmental activity under the same map representation and evaluation procedure. The following sections report the magnitude and spatial distribution of map updates, and the detailed interpretation of reference-relative differences is given in Section~\ref{sec:scope}.
+
+\subsection{Navigation and Map Consumers}
+
+Maintained maps ultimately serve planners and controllers. Grid-based navigation combines global search \cite{hart1968astar,lavalle2006planning} with local obstacle avoidance \cite{fox1997dwa}, while production indoor navigation stacks integrate localization, costmaps, and recovery behaviors \cite{marder2010office}. These two types of consumers place different demands on maps, so we separate a stable localization map from a more permissive planning map. A change useful for path planning need not immediately alter the map used for localization.
+
+\section{Method}
+
+\subsection{Problem Formulation and System Layers}
+
+Let $M^0=\{m_i^0\mid i\in\mathcal I\}$ be an initial grid over known cells $\mathcal I$, where $m_i^0\in\{0,1\}$ denotes free or occupied space. The committed reference state is $r_i\in\{0,1\}$, initialized as $r_i=m_i^0$. Localized laser scans form sessions $Z^j=\{z_{j,n}\}_{n=1}^{N_j}$ over $[t_j^s,t_j^e]$. A session is a time-bounded evidence batch, not necessarily a separate traversal. The maintenance layer must identify additions and removals relative to this reference and determine when repeated observations justify publishing them. We express persistence through accumulated temporal support and explicit decision thresholds.
+
+For every cell, the method stores a publication state $s_i$, a multi-scale temporal memory, and statistics of the current change episode. The system exposes three map interfaces to separate the consequences of accepting a change:
+\begin{equation}
+M^{\mathrm{loc}},\qquad M^{\mathrm{plan}},\qquad M^{\mathrm{ref}}.
+\end{equation}
+The localization map provides only the committed reference state, whereas the planning map further exposes sufficiently supported semi-static changes on this basis. When reference occupancy changes, the system creates a persistent map version and a semantic delta. For candidate and uncertain cells, the system retains their reference occupancy in the map and assigns them a reduced stability weight for optional localization consumers. With this separation, planning can use already supported changes before the system replaces the reference occupancy (Figure~\ref{fig:overview}).
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig01_system_overview.pdf}
+\caption{System overview. Accepted lidar sessions provide visibility-aware evidence to multi-scale memory, episode statistics, and spatial decisions. Hysteretic publication exposes semi-static changes to planning and commits stable changes to the reference. The reference provides the localization-map interface and version history; the dashed path returns the committed baseline to subsequent evidence processing\label{fig:overview}}
+\end{figure}
+
+\subsection{Session-Level Evidence}
+
+Before accumulating cell evidence, the maintenance layer first confirms whether the upstream component has accepted the quality of the current session. The maintenance layer receives the registration quality $q_j$, translational and rotational errors $(e_j^t,e_j^r)$, and a relocalization flag from the upstream component, and computes the session gate $G_j$ accordingly. The gate rule is
+\begin{equation}
+G_j=\begin{cases}
+\mathrm{RELOCALIZE}, & e_j^t>\delta_t\ \vee\ e_j^r>\delta_r
+                         \ \vee\ b_j^{\mathrm{reloc}},\\
+\mathrm{ACCEPT}, & q_j\ge q_{\mathrm{accept}},\\
+\mathrm{QUARANTINE}, & q_{\mathrm{quarantine}}\le q_j<q_{\mathrm{accept}},\\
+\mathrm{REJECT}, & q_j<q_{\mathrm{quarantine}}.
+\end{cases}
+\label{eq:session-gate}
+\end{equation}
+Only sessions whose gate result is $\mathrm{ACCEPT}$ modify formal memory. Sessions whose result is $\mathrm{QUARANTINE}$ are not discarded but retained for audit. The session gate relies only on quality estimates provided by upstream, and the upstream component remains responsible for estimating localization error.
+
+The maintenance layer ray-casts accepted laser beams along the current reference geometry to determine which cells the sensor directly observes. For visible finite endpoints, the maintenance layer accumulates occupied evidence, while for visible ray prefixes it accumulates free evidence. When a measured ray extends beyond the first reference-occupied cell, that cell can receive free evidence, while subsequent cells are treated as occluded. A clearance interval before a finite endpoint contributes no free evidence, thereby limiting erosion of thick rasterized walls. For cells located near a reference free--occupied boundary, the evidence receives an attenuated weight.
+
+For cell $i$ in session $j$, let $h_i^j$ and $f_i^j$ denote occupied-endpoint and free-traversal evidence, and let $u_i^j$ denote direct coverage. The session occupancy ratio is
+\begin{equation}
+\rho_i^j=\frac{w_hh_i^j}{w_hh_i^j+w_ff_i^j+\epsilon}.
+\label{eq:occupancy-ratio}
+\end{equation}
+Simultaneous occupied and free support reduces the consistency
+\begin{equation}
+q_{i,j}^{\mathrm{cons}}=
+\operatorname{clip}_{[0,1]}\!\left(
+1-\frac{2\min(h_i^j,f_i^j)}{h_i^j+f_i^j+\epsilon}\right).
+\label{eq:evidence-consistency}
+\end{equation}
+We combine pose quality, consistency, and coverage into the bounded session weight
+\begin{equation}
+w_i^j=\operatorname{clip}_{[0,1]}\!\left[
+q_{i,j}^{\mathrm{pose}}q_{i,j}^{\mathrm{cons}}
+\min\left(1,\frac{u_i^j}{u_0}\right)\right].
+\label{eq:bounded-weight}
+\end{equation}
+Because $0\le w_i^j\le1$, a session contributes at most one unit of weighted occupancy evidence per scale. Additional scans can change the ratio and coverage within this bound, but they do not create additional independent visits.
+
+When direct coverage is sufficient, the cell receives an occupied observation if $\rho_i^j>\rho_{\mathrm{occ}}$, and a free observation if $\rho_i^j<\rho_{\mathrm{free}}$. If the support is contradictory or the ratio lies in the intermediate range, the cell receives an uncertain observation. For cells with insufficient coverage, they are labeled occluded if hidden by reference geometry, and unvisited otherwise. Only occupied and free observations update the temporal occupancy state; other results merely interrupt the consecutive-dwell statistics and provide no occupancy polarity. Therefore, missing visibility does not clear previously observed obstacles.
+
+\subsection{Multi-Scale Temporal Memory}
+
+A single temporal window cannot retain long-term support and remain equally responsive to recent observations. We therefore maintain parallel memories with different forgetting rates. The recursive use of probabilistic evidence follows standard Bayesian filtering and tracking formulations \cite{arulampalam2002particle}. Each known cell stores occupied and free pseudo-counts $(\alpha_i^k,\beta_i^k)$ at scale $k$ with time constant $\tau_k$. Let $t_j=t_j^e$ denote the session update time. Integrating exponential forgetting, $\dot x=-x/\tau_k$, between valid observations gives
+\begin{equation}
+d_{i,j}^k=\exp\left(-\frac{t_j-t_{i,\mathrm{last}}^k}{\tau_k}\right).
+\label{eq:decay}
+\end{equation}
+For a valid accepted observation, the soft-count update is
+\begin{equation}
+\alpha_i^k\leftarrow d_{i,j}^k\alpha_i^k+w_i^j\rho_i^j,\qquad
+\beta_i^k\leftarrow d_{i,j}^k\beta_i^k+w_i^j(1-\rho_i^j).
+\label{eq:beta-update}
+\end{equation}
+With regularizing prior $(\alpha_0,\beta_0)$, the Beta-style occupancy mean is
+\begin{equation}
+\bar p_i^k=
+\frac{\alpha_0+\alpha_i^k}
+{\alpha_0+\beta_0+\alpha_i^k+\beta_i^k}.
+\label{eq:posterior-mean}
+\end{equation}
+We initialize each memory from the supplied map with strength $\kappa_0$: $\alpha_i^k=\kappa_0p_i^0$ and $\beta_i^k=\kappa_0(1-p_i^0)$. The initial probability $p_i^0$ is high for occupied cells and low for free cells. The weighted, decayed pseudo-counts provide the occupancy estimate used by the subsequent decision rules.
+
+When a cell is not validly observed, its stored mean remains unchanged, but its effective confidence becomes stale:
+\begin{equation}
+c_i^k(t)=(\alpha_i^k+\beta_i^k)
+\exp\left(-\frac{t-t_{i,\mathrm{last}}^k}{\tau_k}\right).
+\label{eq:confidence}
+\end{equation}
+Expanding Equation~(\ref{eq:beta-update}) shows that evidence acquired at $t_\ell$ contributes in proportion to $\exp[-(t-t_\ell)/\tau_k]$ at a subsequent valid update. Short scales emphasize recent observations, whereas long scales retain older support. The occupancy mean is discretized using a dead band:
+\begin{equation}
+x_i^k=\begin{cases}
+\mathrm{OCCUPIED},&\bar p_i^k>\theta_{\mathrm{occ}},\\
+\mathrm{FREE},&\bar p_i^k<\theta_{\mathrm{free}},\\
+\mathrm{UNCERTAIN},&\text{otherwise}.
+\end{cases}
+\label{eq:discretization}
+\end{equation}
+
+\subsection{Change Episodes and Independent Revisits}
+
+Temporal occupancy summarizes evidence, while a change episode records how support for a particular discrepancy develops. An episode begins when direct evidence opposes the current reference. If occupancy is observed where the reference is free, an addition arises; if free space is observed where the reference is occupied, a removal arises. Let $N_i^+$ and $N_i^-$ denote supporting and contradicting session counts, respectively. Their conflict ratio is
+\begin{equation}
+C_i=\frac{N_i^-}{\max(1,N_i^++N_i^-)}.
+\label{eq:cell-conflict}
+\end{equation}
+Consecutive sessions may occur during the same robot dwell. To limit repeated counting, the supporting-visit count increases only when
+\begin{equation}
+t_j-t_{i,\mathrm{lastvisit}}^+\ge\Delta_{\mathrm{visit}}
+\label{eq:independent-visit}
+\end{equation}
+holds, or when no previous visit exists. Here, ``independent'' only means satisfying temporal separation under the above rule; it requires neither statistical independence nor the robot leaving the site. Contradicting visits use a similar interval rule. Revisit consistency is
+\begin{equation}
+R_i^{\mathrm{visit}}=
+\frac{V_i^+}{\max(1,V_i^++V_i^-)}.
+\label{eq:revisit-consistency}
+\end{equation}
+Repeated observations within the same visit accumulate decaying evidence and visible time, but do not increase $V_i^+$. Each episode also records the span $T_i^{\mathrm{span}}$, visible duration $T_i^{\mathrm{vis}}$, maximum support gap $G_i^{\max}$, and switches between adjacent valid states. When time-separated contradictions accumulate to a configured count, the episode is reset. Separate counters track repeated evidence consistent with the reference, as well as restoration of support toward that baseline.
+
+\subsection{Candidate Regions and Spatial Evidence}
+
+Individual cells may disagree with the reference because of sparse or inconsistent observations. We group neighboring discrepancies to assess their spatial support. The middle-scale memory proposes addition and removal candidates:
+\begin{equation}
+\mathcal C^+=\{i:r_i=0,\ \bar p_i^{\mathrm{mid}}>p_{\mathrm{add}},
+c_i^{\mathrm{mid}}>c_{\min}\},
+\end{equation}
+\begin{equation}
+\mathcal C^-=\{i:r_i=1,\ \bar p_i^{\mathrm{mid}}<p_{\mathrm{remove}},
+c_i^{\mathrm{mid}}>c_{\min}\}.
+\end{equation}
+Cells already in an active candidate, semi-static, or uncertain state remain selectable so that they can advance or recover after intermittent visibility. Four-neighbor connected components of each polarity form regions $R$. With grid resolution $r_g$, $A_R=|R|r_g^2$. Let $K_R$ be the fraction of cells whose episode agrees with the region polarity. The spatial score is
+\begin{equation}
+S_R=\operatorname{clip}_{[0,1]}\left[
+0.5K_R+0.5\min\left(1,\frac{A_R}{A_{\min}}\right)\right].
+\label{eq:spatial-score}
+\end{equation}
+Regions are associated with the previous session by intersection over union for temporal bookkeeping.
+
+The region decision first considers only cells with valid episode polarity and timestamps, and requires the fraction $F_R^{\mathrm{valid}}$ of these cells in the region to exceed a coverage threshold. A cell is treated as supported only when its session count, time-separated revisit count, visible duration, and revisit consistency all reach configured thresholds; the fraction of supported cells is denoted $F_R^{\mathrm{support}}$. When aggregating region metrics, session count, episode span, long-scale confidence, and last-support time use the 20th percentile, while conflict, switching rate, and maximum support gap use the 80th percentile. This aggregation suppresses the dominance of a few well-observed cells in region decisions while retaining sensitivity to weak support and high conflict.
+
+The per-cell commit mask includes only cells with sufficient episode support and non-stale long-scale confidence, thereby separating the region-level target from cell-level eligibility. When newly observed weak boundaries lower the aggregate decision, a mature semi-static core retains its original state, while newly attached cells must each satisfy the promotion conditions.
+
+\subsection{Bidirectional Hysteretic State Machine}
+
+The state machine translates temporal and spatial support into progressively stronger map updates. Addition and removal advance along corresponding publication paths:
+\begin{equation}
+\begin{aligned}
+\mathrm{STABLE\_FREE}&\rightarrow\mathrm{ADD\_CANDIDATE}\\
+&\rightarrow\mathrm{SEMI\_STATIC\_OCCUPIED}\\
+&\rightarrow\mathrm{STABLE\_OCCUPIED},
+\end{aligned}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+\mathrm{STABLE\_OCCUPIED}&\rightarrow\mathrm{REMOVE\_CANDIDATE}\\
+&\rightarrow\mathrm{SEMI\_STATIC\_FREE}\\
+&\rightarrow\mathrm{STABLE\_FREE}.
+\end{aligned}
+\end{equation}
+The state machine keeps a region at the candidate stage until its coverage, supporting fraction, and session count satisfy
+\begin{equation}
+\begin{aligned}
+F_R^{\mathrm{valid}}&\ge\tau_{\mathrm{coverage}},\\
+F_R^{\mathrm{support}}&\ge\tau_{\mathrm{support}},\\
+N_R&\ge\tau_{\mathrm{sessions}},
+\end{aligned}
+\label{eq:base-promotion}
+\end{equation}
+where $N_R$ is the 20th-percentile supporting-session count. The region becomes semi-static when it also satisfies
+\begin{equation}
+T_R^{\mathrm{span}}>\tau_{\mathrm{semi}},\qquad
+\Gamma_R<\tau_{\mathrm{switch}},
+\label{eq:semi-promotion}
+\end{equation}
+where $\Gamma_R$ is the 80th-percentile switching rate. To assess whether the latest support still justifies commitment, we define freshness as
+\begin{equation}
+q_R^{\mathrm{fresh}}=
+\max\left(0,1-\frac{t-t_R^{\mathrm{last}}}{\theta_{\mathrm{fresh}}}\right).
+\end{equation}
+The stable-promotion decision combines supporting coverage, conflict, spatial coherence, and freshness through
+\begin{equation}
+Q_R=0.30F_R^{\mathrm{support}}+0.25(1-C_R)
+  +0.25S_R+0.20q_R^{\mathrm{fresh}},
+\label{eq:quality-score}
+\end{equation}
+and requires the following persistence and quality conditions:
+\begin{equation}
+\begin{split}
+T_R^{\mathrm{span}}&>\tau_{\mathrm{static}},\quad
+G_R^{\max}<\tau_{\max\mathrm{gap}},\quad
+c_R^{\mathrm{long}}>\theta_{\mathrm{long}},\\
+t-t_R^{\mathrm{last}}&<\theta_{\mathrm{fresh}},\quad
+S_R>\tau_{\mathrm{spatial}},\quad
+Q_R>\tau_{\mathrm{promotion}}.
+\end{split}
+\label{eq:stable-promotion}
+\end{equation}
+
+The weights and promotion thresholds in Equation~(\ref{eq:quality-score}) are configured decision rules, not learned probabilities. Therefore, even if a region satisfies Equation~(\ref{eq:stable-promotion}), a promotion operation moves a cell by only one adjacent state per update. The system applies the change only after the same target recurs in a configured number of decisions. Because incorrectly clearing a reference obstacle carries higher risk, stable removal requires more repeated decisions than stable addition. When reference-supporting evidence recurs, the system progressively reverses these active changes to the baseline state. Figure~\ref{fig:fsm} summarizes the forward transitions and recovery transitions.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig02_temporal_memory_and_fsm.pdf}
+\caption{Temporal memory and staged publication. (a) Normalized exponential freshness for short, mid, and long scales. (b) Corresponding addition and removal paths, aligned by publication stage. Forward arrows advance supported changes; the lower return paths recover the current reference state before commitment\label{fig:fsm}}
+\end{figure}
+
+\subsection{Published Maps, Atomic Versions, and ROS Integration}
+
+The publication layer determines, for each state, its concrete effect on the maps used by other robot components. The localization map is identical to the committed reference map. On this basis, the planning map additionally marks sufficiently confident semi-static additions as occupied. A semi-static removal appears as free in the planning map only when the latest accepted session directly confirms that the location is free. This asymmetric publication rule limits the use of stale free-space evidence. Candidate cells and uncertain cells retain their reference occupancy and receive reduced weights in a separately published localization-stability mask.
+
+Reference updates must maintain consistency between the occupancy state and the temporal memory that supports it. To this end, the version store collects session-induced state changes as pending updates before commitment. The version store first checks the expected old state of each update, then applies the updates to private copies of the temporal memory and reference map. Only when all updates succeed does the version store replace the official state; otherwise, both map and memory remain unchanged. Each semantic delta records the source session, algorithm version, region, polarity, and the publication state and reference state before and after the update, and also links the parent map version and the resulting map version. The system creates a new version only when reference occupancy changes, so candidate transitions and semi-static transitions remain auditable without producing reference versions. Checkpoints retain the reference, temporal memory, previous regions, and quarantined evidence for subsequent recovery.
+
+We separate the C++ maintenance library from ROS callbacks so that evidence rules and publication rules do not depend on message handling. The ROS Noetic adapter transforms scans into the map frame, closes sessions by ROS time, and publishes \texttt{nav\_msgs/}\allowbreak\texttt{OccupancyGrid} messages and semantic deltas. The maintenance library supports an optional current-obstacle overlay, but the recorded adapter runs did not provide such an overlay to the maintained planning map. Handling of immediate obstacles remains with the navigation costmaps. Standard AMCL uses the fixed initial map and does not use the stability mask in the above experiments.
+
+\section{Experimental Methodology}
+
+\subsection{Research Questions}
+
+We organize the experiments around four questions that connect temporal evidence to observable map behavior:
+\begin{itemize}
+\item \textbf{RQ1:} Which tested transient durations are filtered from the maintained planning and reference maps, and where does filtering cease to hold?
+\item \textbf{RQ2:} Do persistent additions and removals reach semi-static publication, with what delay and spatial coverage?
+\item \textbf{RQ3:} How do the two temporal profiles balance map preservation and reference adaptation, and how does preservation compare with external updating methods?
+\item \textbf{RQ4:} How repeatable are the recorded outputs, and can their session-level artifacts be traced and checked?
+\end{itemize}
+
+\subsection{Implementation and Reproducibility}
+\label{sec:implementation}
+
+The implementation is based on C++14 and ROS Noetic, with Python 3.8.10. Controlled tests use TurtleBot3 Burger, Gazebo, AMCL, and a reference grid with a cell size of 0.05~m. Transient tests perform a four-view patrol around the box, while static tests and persistent-change tests use a fixed whole-map waypoint patrol. LILocBench ROS bags are replayed against the fixed GMapping reference grid. The original 42 runs use release builds executed in isolated Linux x86-64 containers, each with eight visible CPU cores. The experiment host runs Arch Linux on an Intel i7-4870HQ processor with 16~GB DDR3 memory; containers run Ubuntu 20.04 and execute in parallel through podman to shorten total experiment duration.
+
+The adapter assigns a fixed registration-quality value of 1.0 in the reported experiments, allowing us to evaluate the maintenance process given the supplied upstream poses.
+
+The session logger records scan counts, evidence statistics, publication states, map versions, semantic deltas, processing time, and process memory. Synchronized localization, planning, and reference snapshots preserve raw signed occupancy values in compressed JSON. An offline evaluator computes metrics from these records. An integrity checker verifies run identity, configuration hashes, session order, snapshot timestamps and hashes, delta ownership, and monotonically increasing version numbers.
+
+We evaluate the method on controlled scenarios and real-data sequences, completing 54 runs in total. The original archive contains 42 runs across 14 groups, comprising seven controlled groups and seven LILocBench configurations with three repeats per group; the external comparison adds 12 more, namely three Stefanini replays and three CSMUL backend replays on each of two sequences. Simulation seeds identify repeat runs under the same fixed scenario configuration. LILocBench replays the same sensor data repeatedly, so differences between repeats reflect the behavior of the pipeline itself. Results are reported as means, ranges, and population standard deviations across three repeats.
+
+\subsection{Controlled Gazebo Scenarios}
+
+We use controlled obstacle lifetimes to test when temporary evidence is filtered and when persistent evidence reaches the planning map. These experiments uniformly use 60~s sessions and the Conservative Profile. Static scenario S0 runs for 100 sessions. Scenario S2 inserts a 0.5~m square box for at least 1, 3, 10, or 50 complete sessions, and these four settings are denoted D01, D03, D10, and D50. In addition to $N$ complete sessions, each lifetime setting counts the one boundary session in which the box appears or disappears into the event window, so the active window consists of $N+1$ sessions. The full run also contains two sessions before event appearance and twelve sessions after disappearance, so D01, D03, D10, and D50 run for 16, 18, 25, and 65 sessions, respectively. Scenario S3 retains the box until the end of a 103-session run. Scenario S4 removes an existing cylindrical obstacle and likewise runs for 103 sessions. Automatic ground truth records actual event times in Gazebo and rasterizes object footprints and surface boundaries. These boundaries provide geometric targets for evaluating spatial coverage.
+
+Spatial metrics include strict and one-cell-tolerant precision, recall, F1, and intersection over union (IoU) \cite{davis2006precision,padilla2020survey}. A one-cell tolerance corresponds to 0.05~m. Effective false additions and removals exclude the corresponding one-cell bands around reference boundaries, while strict counts retain those discrepancies. We retain both measurements to distinguish boundary-associated disagreement from changes farther from the reference edges.
+
+Three types of latency each have explicit termination conditions. Candidate latency ends when at least three event-associated cells enter the candidate state. Planning-promotion latency ends when the first event-associated cell undergoes a semi-static transition. Reference-commit latency ends only when reference occupancy actually changes. These criteria are based on internal state changes, whereas map-output detection requires tolerant recall of at least 0.5, so the two are not the same. All three latencies start at the logged world event time and end at the session endpoint. If a run does not reach the corresponding condition, we treat it as right-censored rather than recording zero latency. Because spatial F1 is averaged only over event-active sessions, later acceptance lowers that average even if subsequent coverage improves.
+
+\subsection{LILocBench Scenarios and Profiles}
+
+The evaluation is conducted on four LILocBench sequences, including \texttt{static\_0}, \texttt{dynamics\_0}, \texttt{lt\_changes\_0}, and \texttt{lt\_changes\_dynamics\_0}, which correspond to static, dynamic, long-term change, and combined change conditions, respectively. Session duration is set according to sequence duration: static replay under the Conservative Profile uses 5~s, dynamic replay uses 2~s, and the remaining groups use 4~s.
+
+We compare two complete parameter profiles to examine how publication timing affects map preservation and adaptation. The \textbf{Conservative Profile} uses time constants of 3600, 86,400, and 604,800~s, with semi-static and stable spans of 3600 and 86,400~s, respectively. The \textbf{Compressed-Time Profile} uses time constants of 60, 300, and 1800~s, with corresponding spans of 20 and 180~s. This profile also relaxes candidate and region thresholds, so state transitions can occur within shorter bags. The two profiles represent conservative maintenance and rapid adaptation within the available bag duration.
+
+Reference-relative additions and removals quantify the magnitude of map updates and, in \texttt{static\_0}, can serve as map-pollution indicators, with the locations of differences inspected against reference boundaries. Figure~\ref{fig:design} summarizes the controlled geometry and experiment matrix.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig03_experimental_design.pdf}
+\caption{Experimental design. The controlled map shows the fixed patrol order and the footprints used for addition and removal. The evaluation matrix contains seven controlled groups and four LILocBench conditions, with separate profiles where applicable\label{fig:design}}
+\end{figure}
+
+\subsection{External Map-Updating Methods}
+
+On the two sequences \texttt{static\_0} and \texttt{dynamics\_0}, we compare our method with two published 2D map-updating methods. The first is the publicly released implementation of Stefanini et al.~\cite{stefanini2022efficient}, using its original parameter profile. The second is a reconstruction of the ray-casting and multi-view voting map-update backend in CSMUL~\cite{jiang2024csmul}. In the comparison, each sequence reuses three archived runs of our method and additionally adds three Stefanini runs and three CSMUL backend runs. The input bag within each sequence is identical. All methods use the supplied 0.05~m reference grid and AMCL localization against a fixed map.
+
+We evaluate the planning map of our method and the single updated map output by each external implementation against the initial reference. The primary metric is the number of changed cells outside the one-cell reference-boundary tolerance band, counted separately as free-to-occupied additions and occupied-to-free removals. This metric measures whether map modifications extend beyond differences immediately adjacent to wall edges. We also report unfiltered counts. Results use the last recorded map snapshot in each run; bars show arithmetic means and explicitly mark individual replay values as well.
+
+\section{Results}
+
+\subsection{Controlled Change Duration}
+
+The method filtered D01, D03, and D10 from both maintained map layers in every repeat (Table~\ref{tab:controlled} and Figure~\ref{fig:duration}). D50 produced planning changes in 3--4 sessions per run, with a peak of 17 effective added cells and no reference commit. All D50 planning changes occurred after the box disappeared, indicating that the temporal support required to sustain semi-static publication lagged behind the event itself. Accumulated evidence still crossed the promotion threshold after the object left, so the system published the disappeared box as planning occupancy. These runs ended shortly after publication, and we did not observe reverse evidence retracting it; this result is therefore a cost of the hysteresis mechanism, not a correct acceptance of transient change. Thus, the duration sweep both separates shorter filtered events from longer transients that accumulate enough support to affect planning, and exposes the risk of delayed publication after long-lived events end.
+
+\begin{table}
+\TBL{\caption{Controlled results, averaged over three repeats. Effective counts exclude a one-cell reference-boundary band; they are false-change counts, not detected-object size. Planning-change sessions count any difference from the initial map\label{tab:controlled}}}
+{\begin{fntable}\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{lYYYYY}
+\toprule
+\textbf{Scenario} & \textbf{Sessions} & \textbf{Planning-change sessions} & \textbf{Max. effective additions} & \textbf{Max. effective removals} & \textbf{Final reference version}\\
+\midrule
+Static S0 & 100 & 36.3 & 0 & 0 & 0\\
+Transient D01 & 16 & 0 & 0 & 0 & 0\\
+Transient D03 & 18 & 0 & 0 & 0 & 0\\
+Transient D10 & 25 & 0 & 0 & 0 & 0\\
+Transient D50 & 65 & 3.3 & 17 & 0 & 0\\
+Persistent addition S3 & 103 & 39.0 & 22.3 & 0 & 0\\
+Persistent removal S4 & 103 & 42.3 & 0 & 0 & 0\\
+\bottomrule
+\end{tabularx}
+\end{fntable}}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig04_controlled_duration_response.pdf}
+\caption{Response to controlled obstacle duration. Bars show the mean of three runs and error bars show the population standard deviation. Objects lasting 1, 3, or 10 complete sessions cause no planning-layer response\label{fig:duration}}
+\end{figure}
+
+S0 contained up to 20 raw added cells per run, all within the excluded reference-boundary band. The effective count was therefore zero, although the planning map contained boundary-associated differences. The reference map remained at version~0 in all controlled scenarios.
+
+\subsection{Persistent Addition and Removal}
+
+The added box reached the candidate milestone after $1098.7\pm186.2$~s and semi-static publication after $3776.8\pm52.2$~s. The removed cylinder reached the same milestones after $2245.4\pm28.3$~s and $3654.8\pm1.2$~s, respectively. Values denote means and population standard deviations across three repeats. The Conservative Profile therefore admitted both types of persistent change after approximately one hour of accumulated evidence.
+
+Maximum one-cell-tolerant recall is 0.806 for addition and 0.661 for removal. Event-active mean F1 is 0.242 and 0.297, respectively. These metrics capture the spatial response over the event lifetime, including the interval before publication. The first semi-static transition marks acceptance of supported cells, whereas the separate 0.5-recall milestone requires broader spatial coverage. Over-reporting of the addition event occurs mainly outside the true footprint. Planned added cells grow from 26 to 64, and effective false additions outside the band grow from 16 to 23, eventually exceeding the 36-cell box footprint by about 28 cells. This over-reporting likely stems from footprint dilation and from the occlusion shadow the box casts on reference structure behind it. It lowers the addition F1 and indicates that the metric is more sensitive to spatial consistency than to whether the object is detected.
+
+Neither event reached a stable reference commit within 103 sessions. The state trajectories show how both polarities progressed from candidates to planning updates while the committed reference remained unchanged. Figures~\ref{fig:lifecycle} and \ref{fig:map-output} show the state trajectories and final planning-map differences.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig05_controlled_lifecycle.pdf}
+\caption{Controlled state trajectories. Lines are the mean across three runs and shaded bands show their range. The dashed line is the ground-truth world change; C and P mark mean candidate-detection and planning-promotion times\label{fig:lifecycle}}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig05b_controlled_map_outputs.pdf}
+\caption{Final controlled planning-map changes for representative runs. Black cells show differences from the unchanged reference map; dashed outlines show the automatic ground-truth footprint. Planar lidar observes object surfaces rather than filled object interiors\label{fig:map-output}}
+\end{figure}
+
+\subsection{Static and Dynamic LILocBench Sequences}
+
+The Conservative Profile completed 108 sessions of \texttt{static\_0} with no planning changes, reference versions, or effective additions and removals in any repeat. It also completed 63 sessions of \texttt{dynamics\_0} without planning or reference changes. No short-term clutter entered these maintained maps within the recorded replay intervals.
+
+The Compressed-Time Profile completed 133 sessions of \texttt{static\_0} and produced 10--11 reference versions. Its final planning map contained 100--112 free-to-occupied differences from the initial reference. The spatial overlays and enlarged views locate transitions near existing boundaries, consistent with pose variation and rasterization effects. The faster profile therefore exposed a sensitivity to persistent boundary-associated discrepancies during static replay.
+
+\subsection{Comparison with External Map-Updating Methods}
+
+Table~\ref{tab:external} and Figure~\ref{fig:external} show that the Conservative Profile preserves the initial map in both sequences, whereas both external implementations retain changes outside the reference-boundary band. On \texttt{static\_0}, Stefanini's implementation produces a mean of 159.0 added and 739.0 removed cells before boundary filtering. Excluding the tolerance band reduces the total from 898.0 to 315.7 cells, but does not eliminate the disagreement. The three CSMUL backend runs are completely consistent, each leaving 230 added and 107 removed cells, all outside the band. Our method records zero additions and removals in all three replays, protecting both the planning and reference layers from these static-sequence discrepancies.
+
+On \texttt{dynamics\_0}, the Stefanini runs leave 13, 17, and 13 changed cells outside the band, averaging 14.3 cells; the three CSMUL backend runs are likewise consistent, each leaving 200 cells, comprising 187 additions and 13 removals. Our method again records zero changes throughout all three runs. At 0.05~m resolution, the final boundary-filtered differences correspond to 0.0358~m$^2$ for Stefanini and 0.5000~m$^2$ for the CSMUL backend, compared with zero for our method. Thus, the proposed conservative publication policy achieves stronger map preservation under the tested short-term dynamic observations. Together with the controlled-duration experiments, these results support filtering short-lived occupancy evidence before it reaches a maintained map.
+
+\begin{table}
+\TBL{\caption{External-method comparison at the last recorded snapshot. Values are means across $n$ replays; the CSMUL backend also performed three runs per sequence. $A$ and $R$ denote raw additions and removals; $A_{\mathrm{out}}$ and $R_{\mathrm{out}}$ exclude the one-cell reference-boundary band\label{tab:external}}}
+{\begin{fntable}\centering
+\small
+\begin{tabularx}{\columnwidth}{l l Y Y Y Y Y}
+\toprule
+\textbf{Sequence} & \textbf{Method} & $n$ & $A$ & $R$ & $A_{\mathrm{out}}$ & $R_{\mathrm{out}}$\\
+\midrule
+\texttt{static\_0} & Proposed (Conservative) & 3 & 0 & 0 & 0 & 0\\
+ & Stefanini (2022) & 3 & 159.0 & 739.0 & 159.0 & 156.7\\
+ & CSMUL backend (2024) & 3 & 230 & 107 & 230 & 107\\
+\midrule
+\texttt{dynamics\_0} & Proposed (Conservative) & 3 & 0 & 0 & 0 & 0\\
+ & Stefanini (2022) & 3 & 3.3 & 57.3 & 3.3 & 11.0\\
+ & CSMUL backend (2024) & 3 & 187 & 13 & 187 & 13\\
+\bottomrule
+\end{tabularx}
+\end{fntable}}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{fig09_external_comparison.pdf}
+\caption{Reference-relative map changes outside the one-cell boundary band in (\textbf{a}) the static sequence and (\textbf{b}) the dynamic sequence. Stacked bars separate additions and removals and show mean counts at the last recorded snapshot. Open circles show each replay's total, with small horizontal offsets to expose coincident values; labels give the mean total. Proposed, Stefanini, and CSMUL backend each contain three repeat replays of the same bag. Both panels share the same vertical scale\label{fig:external}}
+\end{figure}
+
+\subsection{Long-Term and Mixed-Change LILocBench Sequences}
+
+Table~\ref{tab:lilocbench} and Figure~\ref{fig:profiles} summarize the profile study. On \texttt{lt\_changes\_0}, the Conservative Profile retained version~0, whereas the Compressed-Time Profile created 20 versions in every replay. Final planning-map differences from the initial reference averaged 582.3 added and 4 removed cells. On \texttt{lt\_changes\_dynamics\_0}, the Conservative Profile recorded candidates without promotion. The Compressed-Time Profile created 23--24 versions, with final planning-map differences of 402--430 free-to-occupied cells and 8 occupied-to-free cells.
+
+\begin{table}
+\TBL{\caption{LILocBench profile comparison; values are means over three repeat replays\label{tab:lilocbench}}}
+{\begin{fntable}\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\columnwidth}{lYYYYYY}
+\toprule
+\textbf{Sequence and profile} & $N_{\mathrm{sess}}$ & $N_{\mathrm{plan}}$ & $V_{\mathrm{final}}$ & $A_{\max}$ & $R_{\max}$ & $t_{\mathrm{upd}}$ (s)\\
+\midrule
+\texttt{static\_0} (Conservative) & 108.0 & 0.0 & 0.0 & 0.0 & 0.0 & 2.532\\
+\texttt{static\_0} (Compressed) & 133.0 & 76.7 & 10.7 & 107.7 & 0.0 & 2.118\\
+\texttt{dynamics\_0} (Conservative) & 63.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.920\\
+\texttt{lt\_changes\_0} (Conservative) & 99.3 & 0.0 & 0.0 & 0.0 & 0.0 & 2.171\\
+\texttt{lt\_changes\_0} (Compressed) & 100.0 & 89.0 & 20.0 & 582.3 & 4.0 & 1.986\\
+\texttt{lt\_changes\_dynamics\_0} (Conservative) & 128.0 & 0.0 & 0.0 & 0.0 & 0.0 & 1.981\\
+\texttt{lt\_changes\_dynamics\_0} (Compressed) & 127.7 & 120.3 & 23.7 & 413.0 & 8.0 & 2.113\\
+\bottomrule
+\end{tabularx}
+\noindent{\footnotesize $N_{\mathrm{sess}}$: completed sessions; $N_{\mathrm{plan}}$: sessions with planning-map differences; $V_{\mathrm{final}}$: final reference version; $A_{\max}$ and $R_{\max}$: maximum planning-map additions and removals relative to the initial reference; $t_{\mathrm{upd}}$: mean processing time per session.}
+\end{fntable}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig06_lilocbench_profile_comparison.pdf}
+\caption{LILocBench profile behavior. The Conservative Profile retains reference version~0, whereas the Compressed-Time Profile produces updates within the recorded bags. Updates in the static sequence indicate the accompanying map-pollution risk\label{fig:profiles}}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig07_lilocbench_spatial_heatmaps.pdf}
+\caption{Spatial distribution of logged transitions across three repeat replays. Black cells mark the union of affected cells against a light-gray map, without encoding transition frequency. Each row shows the full map and two enlarged 5~m windows. Solid and dashed boxes locate Zoom A and Zoom B, respectively. The static row uses its two densest non-overlapping windows. Mixed-sequence rows share windows selected from their combined affected-cell mask. Reference-commit cells are shown separately from all state transitions\label{fig:heatmaps}}
+\end{figure}
+
+Figure~\ref{fig:heatmaps} shows where recorded transitions occurred, including reference commits in the mixed-change sequence. The repeated outputs show that the pipeline produces similar update patterns from identical input data. The enlarged views make the location and spatial extent of those transitions visible alongside the aggregate counts.
+
+\subsection{Runtime and Artifact Integrity}
+
+Group-mean session-processing time ranged from 0.920~s on \texttt{dynamics\_0} to 6.656~s in D01. LILocBench group means ranged from 0.920 to 2.532~s per session. Figure~\ref{fig:runtime} shows processing time and resident memory for representative runs. The measured processing times include map-wide operations and container scheduling, providing a resource baseline for the tested configurations.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig08_runtime_and_memory.pdf}
+\caption{Runtime and memory for one controlled persistent-addition run and one compressed mixed-change LILocBench replay. Processing time is smoothed by a seven-session median; memory is the algorithm process resident set size logged at session boundaries. Different map dimensions prevent direct memory comparison between the two environments\label{fig:runtime}}
+\end{figure}
+
+Within the original archive, all 21 controlled runs and 20 of the 21 LILocBench runs passed the artifact integrity checker. The retained exception is the logger anomaly described in Section~\ref{sec:implementation}. All other runs in that archive preserved configuration hashes, synchronized snapshots, delta ownership, and monotonic versions. These records connect each reported output to its configuration, source session, and map-version history.
+
+\section{Discussion}
+
+The results support a maintenance strategy that accumulates evidence before publication. The Conservative Profile filtered D01--D10 while allowing persistent additions and persistent removals into the planning layer. This combination matters because freezing the map alone can also keep the map unchanged, but cannot admit persistent change. In this method, repeated support enables the map to adapt, while the publication stage determines which map layer receives the change.
+
+The external comparison makes the benefit of map preservation more concrete. The Conservative Profile always maintained zero changes throughout the tested static and dynamic sequences. Under the same input bags, the Stefanini implementation and the reconstructed CSMUL backend still retained differences outside the reference-boundary band. Combined with the duration-controlled experiments, these results indicate that temporal confirmation can keep short-lived occupancy evidence out of the maintained map.
+
+Publication timing determines the cost of this selectivity. Under the Conservative Profile, persistent changes take about one hour to reach the planning layer, and D50 further exposes delayed response after object disappearance. The Compressed-Time Profile can complete reference updates within shorter long-term-change bags, but also commits boundary-associated changes during static replay. These observations link the profile choice to practical operational requirements, namely how long an application can wait before a supported change enters its maintained map.
+
+Staged publication also separates the consequences of accepting a change. A semi-static update can change the planning map, while the localization-map interface still retains the committed reference. Subsequent reference changes generate version records for inspection and recovery. This architecture provides different map consumers of the robot with distinct levels of temporal commitment within the same occupancy-grid workflow.
+
+The spatial results also identify the directions most worth further improvement. Changes in viewpoint, wall rasterization, and pose estimation can all cause repeated laser returns to cross cell boundaries. Boundary attenuation reduces the weight of these differences, but the Compressed-Time Profile still admitted some of them. Recovery also depends on renewed visibility, because obsolete changes may remain supported until the robot observes the relevant cells again. Incorporating pose uncertainty and explicitly testing recovery will help address these two residual sources of disagreement.
+
+\subsection{Experimental Scope}
+\label{sec:scope}
+
+All experiments start from the supplied initial grid, and the maintenance layer updates the map using only accepted laser sessions. Figure~\ref{fig:overview} presents the maintenance interfaces and data flow, where the initial grid initializes the reference map, the dashed loop denotes feedback of the committed reference within the maintenance layer, the localization map is an output of the maintenance layer, and AMCL uses the fixed initial map. Figure~\ref{fig:fsm} summarizes the state transition rules, where Figure~\ref{fig:fsm}a illustrates Equation~(\ref{eq:confidence}) with unit initial confidence and the three time constants 1.5, 4, and 9. A reference commit resets the current episode; if a reversal occurs thereafter, the new episode begins with opposite polarity against the newly committed reference.
+
+The external comparison runs on the two short sequences \texttt{static\_0} and \texttt{dynamics\_0}, using the archived Conservative Profile and inputs with identical bag hashes. Our method, the Stefanini baseline, and the CSMUL backend are each replayed three times on each sequence. The Stefanini baseline uses its 2022 released implementation. The CSMUL baseline reconstructs the ray-casting and multi-view voting backend of Equations~(11)--(14) in Section~3.2 of Jiang et al.~\cite{jiang2024csmul}, replaces the localization frontend with fixed-map AMCL, sets $\beta=2/3$ and $\alpha=0.2$, treats the distance threshold as two cells, and uses five viewpoints, 0.2~m or $10^{\circ}$ viewpoint spacing, and history reset after each update. The external logger samples a map snapshot every 5~s.
+
+Map updating is measured by the number of changed cells relative to the initial reference, counted separately for additions and removals, with a one-cell reference-boundary tolerance band distinguishing changes adjacent to reference boundaries from changes outside the band. Runtime measures session processing time, and memory measures the processor resident set size. Controlled experiments test transient filtering and persistent-change publication in scenarios with known geometry and event times, while the LILocBench sequences and two temporal profiles test map preservation and the effect of publication timing in real environments, respectively.
+
+\section{Conclusions}
+
+We presented a 2D occupancy-map maintenance method that gives temporal evidence a staged path into planning and reference maps. Bounded session contributions and explicit visibility states control how observations enter memory. Revisit statistics, spatial support, and reversible transitions then determine when a change becomes publishable.
+
+The experiments demonstrate both preservation and adaptation under explicit temporal criteria. The method filtered the shorter controlled transients and admitted persistent additions and removals to the planning layer after sustained observation. On the tested static and dynamic LILocBench sequences, the Conservative Profile retained zero changes, while both external implementations retained boundary-filtered map differences. The Compressed-Time Profile enabled reference adaptation within the long-term-change sequences, with greater sensitivity to static-map boundaries. Together, these findings show how temporal publication can protect an existing map while allowing the application to choose the pace of adaptation.
+
+Future work will incorporate localization uncertainty into ray evidence and examine recovery after object disappearance. Dense change labels and navigation trials with maintained maps would connect publication behavior to adaptation accuracy and downstream robot performance. Repeated multi-day observations would also allow a periodic predictor such as FreMEn \cite{krajnik2017fremen} to complement the persistence-based policy.
+
+\begin{con}
+\ctitle{Supplementary Material}
+The supplementary archive will include effective parameter files, session-level metrics, integrity reports, selected synchronized map snapshots, and figure-generation scripts. \TODOAUTHOR{Assign a permanent repository or data DOI.}
+
+\ctitle{Author Contributions}
+\TODOAUTHOR{Complete using the CRediT taxonomy, for example Conceptualization, Methodology, Software, Validation, Data Curation, Writing---Original Draft, Writing---Review and Editing, Visualization, and Supervision.}
+
+\ctitle{Financial Support}
+\TODOAUTHOR{Insert funding information, or state that the research received no external funding.}
+
+\ctitle{Data Availability}
+The implementation, experiment configurations, and derived result bundle will be made available at \TODOAUTHOR{repository/archive URL}. LILocBench data are available from the benchmark authors under their stated license \cite{trekel2025lilocbench}.
+
+\ctitle{Conflicts of Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\ctitle{Ethical Approval}
+Not applicable.
+
+\end{con}
+
+\vspace{3mm}
+
+\bibliographystyle{roblike}
+\bibliography{references}
+
+\end{document}

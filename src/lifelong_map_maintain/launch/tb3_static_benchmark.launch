@@ -1,0 +1,89 @@
+<launch>
+  <!--
+    用途：构建和检查 temporal benchmark 的初始静态栅格地图。
+
+    本文件会启动：Gazebo 静态世界、TurtleBot3、GMapping 和可选 RViz。
+    默认 run_algorithm=false，建图时不启动终身地图维护算法。
+
+    适用场景：手动驾驶机器人完成初始建图，然后使用 map_server
+    工具保存 reference.pgm/reference.yaml。
+
+    注意：正式 S0/S2/S3/S4 实验不应使用此入口；正式实验
+    应加载已保存的参考地图，不应同时运行 GMapping。
+  -->
+  <arg name="model" default="burger" doc="burger, waffle, or waffle_pi" />
+  <arg name="x_pos" default="-4.0" />
+  <arg name="y_pos" default="0.0" />
+  <arg name="z_pos" default="0.0" />
+  <arg name="gui" default="true" />
+  <arg name="rviz" default="true" />
+  <arg name="paused" default="false" />
+  <!-- Keep this false while GMapping is building the reference map. The
+       maintenance node intentionally latches its first map message. -->
+  <arg name="run_algorithm" default="false" />
+  <arg name="config" default="$(find lifelong_map_maintain)/config/default.yaml" />
+  <arg name="run_id" default="static_benchmark_development" />
+  <arg name="scenario_id" default="S00_static_benchmark" />
+  <arg name="method_id" default="proposed" />
+  <arg name="random_seed" default="1" />
+
+  <env name="TURTLEBOT3_MODEL" value="$(arg model)" />
+  <param name="use_sim_time" value="true" />
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find lifelong_map_maintain)/worlds/temporal_benchmark_static.world" />
+    <arg name="paused" value="$(arg paused)" />
+    <arg name="use_sim_time" value="true" />
+    <arg name="gui" value="$(arg gui)" />
+    <arg name="headless" value="false" />
+    <arg name="debug" value="false" />
+  </include>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro --inorder $(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro" />
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_turtlebot3"
+        args="-urdf -model turtlebot3_$(arg model) -x $(arg x_pos) -y $(arg y_pos) -z $(arg z_pos) -param robot_description"
+        output="screen" />
+  <node pkg="robot_state_publisher" type="robot_state_publisher"
+        name="robot_state_publisher" output="screen">
+    <param name="publish_frequency" value="50.0" />
+  </node>
+
+  <!-- Build the initial occupancy map from laser scans. GMapping owns both
+       /map and map -> odom; no competing static transform is published. -->
+  <node pkg="gmapping" type="slam_gmapping" name="slam_gmapping" output="screen">
+    <param name="base_frame" value="base_footprint" />
+    <param name="odom_frame" value="odom" />
+    <param name="map_frame" value="map" />
+    <param name="map_update_interval" value="2.0" />
+    <param name="maxUrange" value="3.5" />
+    <param name="minimumScore" value="50" />
+    <param name="linearUpdate" value="0.2" />
+    <param name="angularUpdate" value="0.2" />
+    <param name="temporalUpdate" value="0.5" />
+    <param name="particles" value="80" />
+    <param name="delta" value="0.05" />
+    <param name="xmin" value="-6.0" />
+    <param name="ymin" value="-5.0" />
+    <param name="xmax" value="6.0" />
+    <param name="ymax" value="5.0" />
+    <remap from="scan" to="scan" />
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find lifelong_map_maintain)/rviz/static_benchmark.rviz"
+        output="screen" />
+
+  <group if="$(arg run_algorithm)">
+    <include file="$(find lifelong_map_maintain)/launch/lifelong_map_update.launch">
+      <arg name="config" value="$(arg config)" />
+      <arg name="map_topic" value="map" />
+      <arg name="scan_topic" value="scan" />
+      <arg name="map_frame" value="map" />
+      <arg name="run_id" value="$(arg run_id)" />
+      <arg name="scenario_id" value="$(arg scenario_id)" />
+      <arg name="method_id" value="$(arg method_id)" />
+      <arg name="random_seed" value="$(arg random_seed)" />
+    </include>
+  </group>
+</launch>

@@ -1,0 +1,22 @@
+{
+  "success": false,
+  "command": [
+    "roslaunch",
+    "lifelong_map_maintain",
+    "lilocbench_stefanini_comparison.launch",
+    "sequence:=dynamics_0",
+    "bag_file:=/root/2D_lifelong_map_matain/bag/dynamics_0.bag",
+    "map_file:=/root/2D_lifelong_map_matain/lilocbench/map/reference.yaml",
+    "config:=/root/2D_lifelong_map_matain/src/lifelong_map_maintain/config/stefanini_original.yaml",
+    "run_id:=lilocbench_comparison_20261123_222924_stefanini_dynamics_0_seed0002",
+    "result_dir:=/root/2D_lifelong_map_matain/experiments/results/lilocbench_comparison_20261123_222924_stefanini_dynamics_0_seed0002",
+    "random_seed:=2",
+    "session_duration:=5.0",
+    "playback_rate:=0.25",
+    "odom_topic:=/dingo_velocity_controller/odom"
+  ],
+  "method": "stefanini",
+  "sequence": "dynamics_0",
+  "exit_code": 0,
+  "error": "missing sessions/parameters or roslaunch failure"
+}

@@ -1,0 +1,1 @@
+{"event_id": "unit_cylinder_persistent_removal", "event_time": 321.536, "model_name": "unit_cylinder", "operation": "remove", "polarity": "removal", "pose": {"x": 1.78393, "y": -1.24038, "yaw": 0.0, "z": 0.5}, "schema_version": "1.0", "size": {"x": 1.0, "y": 1.0}, "success": true}

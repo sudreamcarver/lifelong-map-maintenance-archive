@@ -1,0 +1,51 @@
+{
+  "aggregate": {
+    "final_map_version": 0,
+    "max_effective_false_addition_cells": 23,
+    "max_effective_false_removal_cells": 0,
+    "max_global_false_addition_cells": 43,
+    "max_global_false_removal_cells": 0,
+    "max_update_ms": 6841.23,
+    "mean_global_false_addition_cells": 14.932038834951456,
+    "mean_global_false_removal_cells": 0,
+    "mean_tolerant_add_f1": 0.26852231257099024,
+    "mean_tolerant_add_iou": 0.20742886434239144,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 5451.280097087379,
+    "sessions_with_planning_changes": 39
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 1,
+  "events": [
+    {
+      "candidate_detected": true,
+      "candidate_detection_latency_s": 1359.7350000000001,
+      "detection_latency_s": 3774.385,
+      "detection_observation_s": null,
+      "detection_right_censored": false,
+      "end_time": null,
+      "event_id": "temporal_test_box_spawn",
+      "expected_class": "persistent",
+      "max_tolerant_recall": 0.8055555555555556,
+      "planning_promotion_latency_s": 3774.385,
+      "polarity": "ADDITION",
+      "recovery_evaluable": false,
+      "recovery_latency_s": null,
+      "recovery_right_censored": false,
+      "reference_commit_latency_s": null,
+      "reference_committed": false,
+      "semi_static_promoted": true,
+      "start_time": 321.185
+    }
+  ],
+  "method_id": "proposed",
+  "run_id": "formal_v1a_S03_P_seed0001",
+  "scenario_id": "S03_persistent_addition",
+  "schema_version": "1.0",
+  "session_count": 103
+}

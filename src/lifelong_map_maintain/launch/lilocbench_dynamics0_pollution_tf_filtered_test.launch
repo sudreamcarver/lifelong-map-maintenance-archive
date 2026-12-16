@@ -1,0 +1,167 @@
+<launch>
+  <!--
+    用途：在 LILocBench dynamics_0.bag 上执行带 TF 过滤的动态污染实验。
+
+    与 lilocbench_dynamics0_pollution_test.launch 的主要差异：
+    1. bag 的 /tf 被重映射到 /lilocbench/bag_tf；
+    2. tf_filter_relay.py 转发 bag TF，但丢弃 bag 自带的 map -> odom；
+    3. 同时丢弃 bag 中的 base_link -> scan_front_link，并用稳定静态 TF
+       补充前雷达外参，避免 RViz/AMCL 在低速回放时丢失 scan_front_link。
+
+    AMCL 是唯一 map -> odom 发布者。该 launch 适合 dynamics_0 定位和
+    /scan 显示调试；确认无误后也可作为 dynamics_0 正式实验入口。
+  -->
+
+  <arg name="bag_file"
+       default="$(env HOME)/2D_lifelong_map_matain/bag/dynamics_0.bag"
+       doc="Absolute path to the LILocBench dynamics_0 rosbag" />
+  <arg name="map_file"
+       default="$(env HOME)/2D_lifelong_map_matain/lilocbench/map/reference.yaml" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/default.yaml" />
+
+  <arg name="run_id" default="lilocbench_dynamics0_tf_filtered_development" />
+  <arg name="scenario_id" default="LILOC_DYNAMICS_0" />
+  <arg name="method_id" default="proposed" />
+  <arg name="random_seed" default="1" />
+  <arg name="result_dir"
+       default="$(env HOME)/2D_lifelong_map_matain/experiments/results/$(arg run_id)" />
+  <arg name="map_output_prefix" default="$(arg result_dir)/updated_map" />
+
+  <arg name="session_duration" default="3.0" />
+  <arg name="playback_rate" default="0.5" />
+  <arg name="playback_delay" default="3.0" />
+  <arg name="rviz" default="true" />
+  <arg name="rviz_node_name" default="lilocbench_dynamics0_tf_filtered_rviz" />
+  <arg name="bag_player_name" default="lilocbench_dynamics0_tf_filtered_bag_player" />
+  <arg name="run_ground_truth_logger" default="true" />
+  <arg name="run_session_logger" default="true" />
+
+  <arg name="source_scan_topic" default="/laser_scan_front/scan" />
+  <arg name="scan_topic" default="/scan" />
+  <arg name="bag_tf_topic" default="/lilocbench/bag_tf" />
+  <arg name="map_frame" default="map" />
+  <arg name="odom_frame" default="odom" />
+  <arg name="base_frame" default="base_link" />
+  <arg name="scan_frame" default="scan_front_link" />
+
+  <!-- Manually aligned in the GMapping reference map. The yaw is the measured
+       pose rotated 180 degrees plus an additional 15 degrees counterclockwise. -->
+  <arg name="initial_pose_x" default="-8.6501279666" />
+  <arg name="initial_pose_y" default="1.9027608421" />
+  <arg name="initial_pose_yaw" default="1.8631551267" />
+
+  <param name="use_sim_time" value="true" />
+
+  <node pkg="map_server" type="map_server" name="map_server"
+        args="$(arg map_file)" output="screen">
+    <param name="frame_id" value="$(arg map_frame)" />
+  </node>
+
+  <node pkg="lifelong_map_maintain" type="tf_filter_relay.py"
+        name="lilocbench_bag_tf_filter" output="screen">
+    <param name="input_topic" value="$(arg bag_tf_topic)" />
+    <param name="output_topic" value="/tf" />
+    <rosparam param="drop_pairs">
+      - "map->odom"
+      - "base_link->scan_front_link"
+    </rosparam>
+  </node>
+
+  <!-- Stable front laser extrinsic measured from dynamics_0 bag TF. -->
+  <node pkg="tf" type="static_transform_publisher"
+        name="lilocbench_scan_front_static_tf"
+        args="0.3045592300 -0.0059768665 0.165 0.0192080662 0 0 $(arg base_frame) $(arg scan_frame) 100"
+        output="screen" />
+
+  <node pkg="amcl" type="amcl" name="lilocbench_amcl" output="screen">
+    <param name="use_map_topic" value="true" />
+    <param name="first_map_only" value="true" />
+    <param name="global_frame_id" value="$(arg map_frame)" />
+    <param name="odom_frame_id" value="$(arg odom_frame)" />
+    <param name="base_frame_id" value="$(arg base_frame)" />
+    <param name="tf_broadcast" value="true" />
+    <param name="transform_tolerance" value="0.5" />
+
+    <param name="initial_pose_x" value="$(arg initial_pose_x)" />
+    <param name="initial_pose_y" value="$(arg initial_pose_y)" />
+    <param name="initial_pose_a" value="$(arg initial_pose_yaw)" />
+    <param name="initial_cov_xx" value="0.04" />
+    <param name="initial_cov_yy" value="0.04" />
+    <param name="initial_cov_aa" value="0.02" />
+
+    <param name="min_particles" value="500" />
+    <param name="max_particles" value="3000" />
+    <param name="kld_err" value="0.02" />
+    <param name="kld_z" value="0.99" />
+    <param name="update_min_d" value="0.05" />
+    <param name="update_min_a" value="0.05" />
+    <param name="resample_interval" value="1" />
+    <param name="recovery_alpha_slow" value="0.0" />
+    <param name="recovery_alpha_fast" value="0.0" />
+
+    <param name="odom_model_type" value="omni-corrected" />
+    <param name="odom_alpha1" value="0.10" />
+    <param name="odom_alpha2" value="0.10" />
+    <param name="odom_alpha3" value="0.10" />
+    <param name="odom_alpha4" value="0.10" />
+    <param name="odom_alpha5" value="0.10" />
+
+    <param name="laser_model_type" value="likelihood_field" />
+    <param name="laser_max_beams" value="100" />
+    <param name="laser_z_hit" value="0.80" />
+    <param name="laser_z_rand" value="0.20" />
+    <param name="laser_sigma_hit" value="0.20" />
+    <param name="laser_likelihood_max_dist" value="2.0" />
+    <remap from="scan" to="$(arg scan_topic)" />
+  </node>
+
+  <node pkg="lifelong_map_maintain" type="lifelong_map_update_node"
+        name="lifelong_map_update" output="screen" required="true">
+    <rosparam command="load" file="$(arg config)" />
+    <param name="session_duration" value="$(arg session_duration)" />
+    <param name="map_topic" value="/map" />
+    <param name="scan_topic" value="$(arg scan_topic)" />
+    <param name="map_frame" value="$(arg map_frame)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="random_seed" value="$(arg random_seed)" />
+    <param name="map_output_prefix" value="$(arg map_output_prefix)" />
+    <param name="auto_save_map_versions" value="false" />
+  </node>
+
+  <node if="$(arg run_ground_truth_logger)"
+        pkg="lifelong_map_maintain" type="ground_truth_logger.py"
+        name="ground_truth_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="reference_map" value="$(arg map_file)" />
+    <param name="map_topic" value="/map" />
+    <param name="event_topic" value="/experiment/ground_truth_event" />
+  </node>
+
+  <node if="$(arg run_session_logger)"
+        pkg="lifelong_map_maintain" type="session_logger.py"
+        name="session_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="map_sync_tolerance" value="0.05" />
+    <param name="map_sync_timeout" value="2.0" />
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz"
+        name="$(arg rviz_node_name)"
+        args="-d $(find lifelong_map_maintain)/rviz/static_benchmark.rviz"
+        output="screen" />
+
+  <node pkg="rosbag" type="play" name="$(arg bag_player_name)"
+        args="--quiet --clock --delay=$(arg playback_delay) --rate=$(arg playback_rate) $(arg bag_file)"
+        output="screen" required="true">
+    <remap from="$(arg source_scan_topic)" to="$(arg scan_topic)" />
+    <remap from="/tf" to="$(arg bag_tf_topic)" />
+  </node>
+</launch>

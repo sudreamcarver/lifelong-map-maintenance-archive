@@ -1,0 +1,44 @@
+<launch>
+  <arg name="sequence" default="static_0" />
+  <arg name="bag_file" default="$(find lifelong_map_maintain)/../../bag/$(arg sequence).bag" />
+  <arg name="map_file" default="$(find lifelong_map_maintain)/../../lilocbench/map/reference.yaml" />
+  <arg name="config" default="$(find lifelong_map_maintain)/config/stefanini_original.yaml" />
+  <arg name="run_id" default="comparison_stefanini_development" />
+  <arg name="result_dir" />
+  <arg name="random_seed" default="1" />
+  <arg name="session_duration" default="5.0" />
+  <arg name="playback_rate" default="0.25" />
+  <arg name="odom_topic" default="/dingo_velocity_controller/odom" />
+  <include file="$(find lifelong_map_maintain)/launch/lilocbench_comparison_common.launch">
+    <arg name="bag_file" value="$(arg bag_file)" />
+    <arg name="map_file" value="$(arg map_file)" />
+    <arg name="config" value="$(arg config)" />
+    <arg name="run_id" value="$(arg run_id)" />
+    <arg name="result_dir" value="$(arg result_dir)" />
+    <arg name="random_seed" value="$(arg random_seed)" />
+    <arg name="scenario_id" value="$(arg sequence)" />
+    <arg name="method_id" value="stefanini_iros2022" />
+    <arg name="session_duration" value="$(arg session_duration)" />
+    <arg name="playback_rate" value="$(arg playback_rate)" />
+    <arg name="playback_delay" value="10.0" />
+    <arg name="run_proposed" value="false" />
+    <arg name="rviz" value="false" />
+    <arg name="initial_pose_x" value="$(eval '-18.9056472778' if arg('sequence') == 'static_0' else '-8.6501279666')" />
+    <arg name="initial_pose_y" value="$(eval '3.2957205772' if arg('sequence') == 'static_0' else '1.9027608421')" />
+    <arg name="initial_pose_yaw" value="$(eval '2.5186836720' if arg('sequence') == 'static_0' else '1.8631551267')" />
+  </include>
+  <!-- Original upstream detection parameters, without the TB3 motion-gate adaptation. -->
+  <rosparam file="$(arg config)" />
+  <param name="map_updater/odom_topic" value="$(arg odom_topic)" />
+  <node pkg="map_change_detection" type="map_change_detection_node" name="map_updater" output="screen" required="true">
+    <param name="visualize_on_rviz" value="false" />
+    <param name="visualize_debug_stuff" value="false" />
+  </node>
+  <node pkg="map_change_detection" type="map_change_detection_processer_node" name="updated_map_processer" output="screen" required="true" />
+  <node pkg="lifelong_map_maintain" type="stefanini_output_adapter.py" name="stefanini_output_adapter" output="screen" required="true">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg sequence)" />
+    <param name="session_duration" value="$(arg session_duration)" />
+  </node>
+</launch>

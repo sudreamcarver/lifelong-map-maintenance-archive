@@ -1,0 +1,19 @@
+{
+  "checks_executed": 2303,
+  "checks_passed": 2303,
+  "error_count": 0,
+  "errors": [],
+  "run_id": "lilocbench_static0_P_seed0002",
+  "schema_version": "1.0",
+  "status": "PASS",
+  "summary": {
+    "ground_truth_events": 0,
+    "map_versions": 1,
+    "raw_ground_truth_messages": 0,
+    "semantic_deltas": 0,
+    "sessions": 108,
+    "snapshots": 324
+  },
+  "warning_count": 0,
+  "warnings": []
+}

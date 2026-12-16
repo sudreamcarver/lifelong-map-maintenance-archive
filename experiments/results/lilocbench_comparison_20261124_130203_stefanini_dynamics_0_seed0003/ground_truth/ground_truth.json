@@ -1,0 +1,21 @@
+{
+  "events": [],
+  "frame_id": "map",
+  "map": {
+    "frame_id": "map",
+    "height": 1184,
+    "origin": [
+      -30.0,
+      -30.0,
+      0.0
+    ],
+    "resolution": 0.05000000074505806,
+    "stamp": 1733314486.6011748,
+    "width": 1184
+  },
+  "reference_map_source": "/root/2D_lifelong_map_matain/lilocbench/map/reference.yaml",
+  "reference_snapshot": "reference_map.json.gz",
+  "run_id": "lilocbench_comparison_20261124_130203_stefanini_dynamics_0_seed0003",
+  "scenario_id": "dynamics_0",
+  "schema_version": "1.0"
+}

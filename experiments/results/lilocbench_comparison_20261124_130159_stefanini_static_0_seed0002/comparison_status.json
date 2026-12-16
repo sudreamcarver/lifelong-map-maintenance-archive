@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "command": [
+    "roslaunch",
+    "lifelong_map_maintain",
+    "lilocbench_stefanini_comparison.launch",
+    "sequence:=static_0",
+    "bag_file:=/root/2D_lifelong_map_matain/bag/static_0.bag",
+    "map_file:=/root/2D_lifelong_map_matain/lilocbench/map/reference.yaml",
+    "config:=/root/2D_lifelong_map_matain/src/lifelong_map_maintain/config/stefanini_original.yaml",
+    "run_id:=lilocbench_comparison_20261124_130159_stefanini_static_0_seed0002",
+    "result_dir:=/root/2D_lifelong_map_matain/experiments/results/lilocbench_comparison_20261124_130159_stefanini_static_0_seed0002",
+    "random_seed:=2",
+    "session_duration:=5.0",
+    "playback_rate:=0.25",
+    "odom_topic:=/dingo_velocity_controller/odom"
+  ],
+  "method": "stefanini",
+  "sequence": "static_0",
+  "exit_code": 0,
+  "sessions": 107,
+  "processed_scans": 88
+}

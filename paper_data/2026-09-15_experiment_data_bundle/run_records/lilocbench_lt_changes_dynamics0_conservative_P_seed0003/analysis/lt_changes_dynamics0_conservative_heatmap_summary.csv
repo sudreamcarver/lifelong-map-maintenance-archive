@@ -1,0 +1,8 @@
+metric,value
+touched_cells,139
+max_touch_count,1
+candidate_touched_cells,139
+semi_static_touched_cells,0
+reference_committed_cells,0
+planning_state_touched_cells,0
+transition_stable_free->add_candidate,139

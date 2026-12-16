@@ -1,0 +1,33 @@
+{
+  "aggregate": {
+    "final_map_version": 47,
+    "max_effective_false_addition_cells": 187,
+    "max_effective_false_removal_cells": 13,
+    "max_global_false_addition_cells": 187,
+    "max_global_false_removal_cells": 13,
+    "max_update_ms": 12624.525285002164,
+    "mean_global_false_addition_cells": 99.70967741935483,
+    "mean_global_false_removal_cells": 7.967741935483871,
+    "mean_tolerant_add_f1": null,
+    "mean_tolerant_add_iou": null,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 8380.389298162621,
+    "sessions_with_planning_changes": 31
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 0,
+  "events": [],
+  "method_id": "csmul_backend_reimplementation",
+  "output_layers_are_aliases": true,
+  "run_id": "csmul_repeat_20261209_194711_csmul_dynamics_0_seed0003",
+  "scenario_id": "dynamics_0",
+  "schema_version": "1.0",
+  "semantic_stages_available": false,
+  "session_count": 31,
+  "timing_scope": "detectChanges_sum_per_sampling_window"
+}

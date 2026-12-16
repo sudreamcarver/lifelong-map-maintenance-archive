@@ -1,0 +1,94 @@
+<launch>
+  <!--
+    用途：回放 LILocBench 的 mapping.bag，并使用 GMapping 构建全局
+    静态参考占据栅格地图。
+
+    数据接口：bag 中的前激光 /laser_scan_front/scan 被重映射为 /scan；
+    bag 自带 odom -> base_link、base_link -> scan_front_link 变换，因此
+    本文件不启动 robot_state_publisher，也不发布额外静态 TF。
+
+    使用方式：
+      roslaunch lifelong_map_maintain lilocbench_reference_map_gmapping.launch \
+        bag_file:=/absolute/path/to/bag/mapping.bag
+
+    bag 回放结束后，本 launch 会继续保留最终 /map，便于检查和保存：
+      mkdir -p /absolute/output/directory
+      rosrun map_server map_saver -f /absolute/output/directory/reference \
+        map:=/map
+
+    注意：本入口只用于生成参考地图，不启动终身地图维护算法、AMCL、
+    map_server 或 Gazebo。正式数据集实验应加载保存后的 reference.yaml。
+  -->
+
+  <!-- bag_file 使用显式绝对路径，避免 roslaunch 工作目录变化导致找不到
+       数据。默认值适用于本项目当前的容器挂载位置，也可在命令行覆盖。 -->
+  <arg name="bag_file"
+       default="$(env HOME)/2D_lifelong_map_matain/bag/mapping.bag"
+       doc="Absolute path to the LILocBench mapping rosbag" />
+  <arg name="play_bag" default="true"
+       doc="Set false when rosbag is played by a separate process" />
+  <arg name="playback_rate" default="1.0" />
+  <arg name="playback_delay" default="2.0"
+       doc="Delay playback so GMapping and TF subscribers are ready" />
+  <arg name="rviz" default="true" />
+
+  <arg name="scan_topic" default="/scan" />
+  <arg name="source_scan_topic" default="/laser_scan_front/scan" />
+  <arg name="map_frame" default="map" />
+  <arg name="odom_frame" default="odom" />
+  <arg name="base_frame" default="base_link" />
+
+  <arg name="map_resolution" default="0.05" />
+  <arg name="map_update_interval" default="2.0" />
+  <arg name="max_usable_range" default="25.0" />
+  <arg name="max_range" default="30.0" />
+
+  <param name="use_sim_time" value="true" />
+
+  <!-- The player is intentionally not required: when the bag reaches EOF,
+       GMapping and RViz remain alive so the final map can be inspected and
+       saved with map_saver. -->
+  <node if="$(arg play_bag)" pkg="rosbag" type="play"
+        name="lilocbench_mapping_bag_player"
+        args="--clock --delay=$(arg playback_delay) --rate=$(arg playback_rate) $(arg bag_file)"
+        output="screen">
+    <remap from="$(arg source_scan_topic)" to="$(arg scan_topic)" />
+  </node>
+
+  <!-- GMapping consumes the odometry and laser TF already recorded in the
+       bag. Only the front scanner is used because slam_gmapping accepts one
+       LaserScan stream. -->
+  <node pkg="gmapping" type="slam_gmapping"
+        name="lilocbench_reference_gmapping" output="screen">
+    <param name="map_frame" value="$(arg map_frame)" />
+    <param name="odom_frame" value="$(arg odom_frame)" />
+    <param name="base_frame" value="$(arg base_frame)" />
+    <param name="map_update_interval" value="$(arg map_update_interval)" />
+
+    <param name="maxUrange" value="$(arg max_usable_range)" />
+    <param name="maxRange" value="$(arg max_range)" />
+    <param name="minimumScore" value="50" />
+    <param name="linearUpdate" value="0.20" />
+    <param name="angularUpdate" value="0.20" />
+    <param name="temporalUpdate" value="0.50" />
+    <param name="particles" value="80" />
+
+    <param name="delta" value="$(arg map_resolution)" />
+    <param name="xmin" value="-30.0" />
+    <param name="ymin" value="-30.0" />
+    <param name="xmax" value="30.0" />
+    <param name="ymax" value="30.0" />
+
+    <param name="lskip" value="0" />
+    <param name="llsamplerange" value="0.01" />
+    <param name="llsamplestep" value="0.01" />
+    <param name="lasamplerange" value="0.005" />
+    <param name="lasamplestep" value="0.005" />
+    <remap from="scan" to="$(arg scan_topic)" />
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz"
+        name="lilocbench_mapping_rviz"
+        args="-d $(find lifelong_map_maintain)/rviz/static_benchmark.rviz"
+        output="screen" />
+</launch>

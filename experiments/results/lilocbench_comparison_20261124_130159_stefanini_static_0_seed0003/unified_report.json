@@ -1,0 +1,33 @@
+{
+  "aggregate": {
+    "final_map_version": 69,
+    "max_effective_false_addition_cells": 150,
+    "max_effective_false_removal_cells": 108,
+    "max_global_false_addition_cells": 150,
+    "max_global_false_removal_cells": 639,
+    "max_update_ms": 20.154760999999997,
+    "mean_global_false_addition_cells": 96.69811320754717,
+    "mean_global_false_removal_cells": 330.8867924528302,
+    "mean_tolerant_add_f1": null,
+    "mean_tolerant_add_iou": null,
+    "mean_tolerant_remove_f1": null,
+    "mean_tolerant_remove_iou": null,
+    "mean_update_ms": 2.8162737924528303,
+    "sessions_with_planning_changes": 85
+  },
+  "artifacts": {
+    "session_metrics": "unified_session_metrics.csv"
+  },
+  "boundary_tolerance_cells": 1,
+  "detection_recall_threshold": 0.5,
+  "event_count": 0,
+  "events": [],
+  "method_id": "stefanini_iros2022",
+  "output_layers_are_aliases": true,
+  "run_id": "lilocbench_comparison_20261124_130159_stefanini_static_0_seed0003",
+  "scenario_id": "static_0",
+  "schema_version": "1.0",
+  "semantic_stages_available": false,
+  "session_count": 106,
+  "timing_scope": "detectChanges_sum_per_sampling_window"
+}

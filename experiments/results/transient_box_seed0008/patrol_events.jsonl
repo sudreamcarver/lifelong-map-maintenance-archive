@@ -1,0 +1,31 @@
+{"event": "patrol_ready", "event_time": 172.815, "schema_version": "1.0", "waypoint_count": 4}
+{"cycle": 1, "event": "cycle_started", "event_time": 177.857, "schema_version": "1.0"}
+{"cycle": 1, "event": "goal_started", "event_time": 177.883, "schema_version": "1.0", "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 1, "event": "goal_finished", "event_time": 187.217, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 1, "event": "goal_started", "event_time": 190.247, "schema_version": "1.0", "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 1, "event": "goal_finished", "event_time": 200.276, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 1, "event": "goal_started", "event_time": 203.308, "schema_version": "1.0", "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 1, "event": "goal_finished", "event_time": 213.642, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 1, "event": "goal_started", "event_time": 216.672, "schema_version": "1.0", "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 1, "event": "goal_finished", "event_time": 226.443, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 1, "event": "cycle_finished", "event_time": 229.493, "schema_version": "1.0"}
+{"cycle": 2, "event": "cycle_started", "event_time": 229.539, "schema_version": "1.0"}
+{"cycle": 2, "event": "goal_started", "event_time": 229.581, "schema_version": "1.0", "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 2, "event": "goal_finished", "event_time": 239.631, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 2, "event": "goal_started", "event_time": 242.679, "schema_version": "1.0", "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 2, "event": "goal_finished", "event_time": 256.709, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 2, "event": "goal_started", "event_time": 259.759, "schema_version": "1.0", "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 2, "event": "goal_finished", "event_time": 269.589, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 2, "event": "goal_started", "event_time": 272.637, "schema_version": "1.0", "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 2, "event": "goal_finished", "event_time": 283.574, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 2, "event": "cycle_finished", "event_time": 286.612, "schema_version": "1.0"}
+{"cycle": 3, "event": "cycle_started", "event_time": 286.639, "schema_version": "1.0"}
+{"cycle": 3, "event": "goal_started", "event_time": 286.672, "schema_version": "1.0", "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 3, "event": "goal_finished", "event_time": 296.707, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "west_view", "x": -3.0, "y": -1.0, "yaw": -0.0}, "waypoint_index": 0}
+{"cycle": 3, "event": "goal_started", "event_time": 299.739, "schema_version": "1.0", "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 3, "event": "goal_finished", "event_time": 315.469, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "north_view", "x": -2.0, "y": 0.0, "yaw": -1.5707963267948966}, "waypoint_index": 1}
+{"cycle": 3, "event": "goal_started", "event_time": 318.502, "schema_version": "1.0", "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 3, "event": "goal_finished", "event_time": 328.331, "schema_version": "1.0", "state": "SUCCEEDED", "success": true, "waypoint": {"name": "east_view", "x": -1.0, "y": -1.0, "yaw": -3.141592653589793}, "waypoint_index": 2}
+{"cycle": 3, "event": "goal_started", "event_time": 331.362, "schema_version": "1.0", "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 3, "event": "goal_timeout", "event_time": 336.854, "schema_version": "1.0", "timeout": 60.0, "waypoint": {"name": "south_view", "x": -2.0, "y": -2.0, "yaw": 1.5707963267948966}, "waypoint_index": 3}
+{"cycle": 3, "event": "cycle_finished", "event_time": 336.854, "schema_version": "1.0"}

@@ -1,0 +1,45 @@
+schema_version: "1.0"
+protocol_id: formal_v1_accelerated
+description: >-
+  Accelerated paper protocol: the proposed method covers every retained
+  controlled scenario, while literature methods run only on five core
+  scenarios. Every formal configuration uses three independent repetitions.
+
+repetitions:
+  seeds: [1, 2, 3]
+  interpretation: independent_runs
+
+methods:
+  proposed: proposed
+  literature: [L1_TOG, L2_DYNAMIC_MAPS, L3_HMM, L4_SAFE_UPDATE, L5_TPM]
+  navigation_reference: frozen
+
+controlled_change:
+  methods: [proposed]
+  scenarios: [S0, S1, S2, S3, S4, S7, S8, S9, S10, S11]
+
+literature_comparison:
+  methods: [L1_TOG, L2_DYNAMIC_MAPS, L3_HMM, L4_SAFE_UPDATE, L5_TPM,
+            proposed]
+  scenarios: [S0, S2, S3, S4, S11]
+  nominal_run_count: 90
+
+scenario_requirements:
+  S0:
+    target_sessions: 100
+    dynamic_objects: false
+  S2:
+    dwell_sessions: [1, 3, 10, 50]
+    representative_comparison_dwell_sessions: 10
+  S3:
+    change: persistent_addition
+  S4:
+    change: persistent_removal
+  S11:
+    change: addition_commit_then_removal
+
+acceptance:
+  required_integrity_status: PASS
+  require_clean_git: true
+  retain_failed_runs: true
+  forbid_run_id_overwrite: true

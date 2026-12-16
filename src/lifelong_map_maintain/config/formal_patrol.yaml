@@ -1,0 +1,30 @@
+# Fixed whole-map patrol used by the formal controlled experiments.
+# Coordinates and headings were captured from successful RViz goals in the
+# reference map frame.  Keep their order stable for paired method runs.
+frame_id: map
+move_base_action: /move_base
+start_delay: 5.0
+server_timeout: 60.0
+goal_timeout: 90.0
+dwell_time: 3.0
+loop: true
+max_cycles: 0
+continue_on_failure: true
+
+waypoints:
+  - name: map_point_1
+    x: 2.104593276977539
+    y: 3.2191197872161865
+    yaw: -1.6673939228057861
+  - name: map_point_2
+    x: 2.0602684020996094
+    y: -3.2079851627349854
+    yaw: 2.1273956298828125
+  - name: map_point_3
+    x: -2.5347416400909424
+    y: -1.9521141052246094
+    yaw: 2.3973336219787598
+  - name: map_point_4
+    x: -3.6724131107330322
+    y: 1.9336987733840942
+    yaw: -0.6690430641174316

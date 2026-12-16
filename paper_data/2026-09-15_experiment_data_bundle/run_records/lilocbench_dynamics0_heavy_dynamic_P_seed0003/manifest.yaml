@@ -1,0 +1,36 @@
+schema_version: '1.0'
+run_id: lilocbench_dynamics0_heavy_dynamic_P_seed0003
+method: proposed
+scenario: LILOC_DYNAMICS_0_HEAVY_DYNAMIC
+seed: 3
+algorithm_version: v1.0.0
+created_utc: '2026-09-08T07:23:54.202634+00:00'
+git:
+  commit: 487fe63ed128f5013217a3e4839b7b30c58ef67c
+  dirty: false
+  status_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+build:
+  type: Release
+  compiler: system-default
+  ros_distribution: noetic
+host:
+  hostname: d74064016799
+  system: Linux
+  release: 6.18.49-2-lts
+  machine: x86_64
+  python: 3.8.10
+  cpu_count: 8
+files:
+- role: method_config
+  path: src/lifelong_map_maintain/config/default.yaml
+  sha256: 106cb877e64f549ce5e3425edcd426c0d0c8700fea60fd71d9cfd096e2c59bbd
+  bytes: 1993
+- role: input
+  path: bag/dynamics_0.bag
+  sha256: df4abb923df1bb1ff46326abab8667188f4bc17e7ae12ea16905e9d632470c58
+  bytes: 38063988
+- role: ground_truth
+  path: lilocbench/map/reference.yaml
+  sha256: d47ba5992aeb3b0cb2ab7472111b2a28f3f9e844805a99a510872badce38e52d
+  bytes: 136
+notes: ''

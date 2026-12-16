@@ -1,0 +1,164 @@
+<launch>
+  <!--
+    用途：在 LILocBench static_0.bag 上执行真实数据静态地图污染实验。
+
+    处理链：reference.yaml -> map_server -> AMCL -> lifelong map updater。
+    bag 提供 odom -> base_link、激光外参和前激光数据；AMCL 是唯一的
+    map -> odom 发布者。前激光被统一重映射为 /scan。
+
+    本实验固定使用 5 秒 Session，以降低短 bag 中的地图更新延迟。
+    该参数只改变证据聚合周期，不修改独立重访和长期晋升时间阈值。
+
+    推荐通过 scripts/run_experiment.py 启动，以自动生成 manifest、有效
+    参数、离线评估和完整性报告。也可以直接 roslaunch 进行冒烟测试。
+
+    注意：结果目录必须是新的目录；Session Logger 和 Ground Truth
+    Logger 会拒绝覆盖已有实验记录。bag 播放结束后 launch 自动退出。
+  -->
+
+  <arg name="bag_file"
+       default="$(env HOME)/2D_lifelong_map_matain/bag/static_0.bag"
+       doc="Absolute path to the LILocBench static_0 rosbag" />
+  <arg name="map_file"
+       default="$(env HOME)/2D_lifelong_map_matain/lilocbench/map/reference.yaml"
+       doc="Reference occupancy map built from mapping.bag" />
+  <arg name="config"
+       default="$(find lifelong_map_maintain)/config/default.yaml" />
+
+  <arg name="run_id" default="lilocbench_static_pollution_development" />
+  <arg name="scenario_id" default="LILOC_STATIC_0" />
+  <arg name="method_id" default="proposed" />
+  <arg name="random_seed" default="1" />
+  <arg name="result_dir"
+       default="$(env HOME)/2D_lifelong_map_matain/experiments/results/$(arg run_id)" />
+  <arg name="map_output_prefix" default="$(arg result_dir)/updated_map" />
+
+  <arg name="session_duration" default="5.0"
+       doc="Dataset evidence aggregation interval in seconds" />
+  <arg name="playback_rate" default="1.0" />
+  <arg name="playback_delay" default="3.0"
+       doc="Delay playback until map, AMCL, logger and updater are ready" />
+  <arg name="rviz" default="true" />
+  <arg name="rviz_node_name" default="lilocbench_static_pollution_rviz" />
+  <arg name="bag_player_name" default="lilocbench_static_bag_player" />
+  <arg name="run_ground_truth_logger" default="true" />
+  <arg name="run_session_logger" default="true" />
+
+  <arg name="source_scan_topic" default="/laser_scan_front/scan" />
+  <arg name="scan_topic" default="/scan" />
+  <arg name="map_frame" default="map" />
+  <arg name="odom_frame" default="odom" />
+  <arg name="base_frame" default="base_link" />
+
+  <!-- static_0 starts at this pose in the coordinate system used while
+       building reference.yaml. These remain overridable for reproducibility
+       checks or a regenerated reference map. -->
+  <arg name="initial_pose_x" default="-18.9056472778" />
+  <arg name="initial_pose_y" default="3.2957205772" />
+  <arg name="initial_pose_yaw" default="2.5186836720" />
+
+  <param name="use_sim_time" value="true" />
+
+  <node pkg="map_server" type="map_server" name="map_server"
+        args="$(arg map_file)" output="screen">
+    <param name="frame_id" value="$(arg map_frame)" />
+  </node>
+
+  <!-- The Dingo platform is omnidirectional, hence AMCL uses its omni motion
+       model rather than the differential-drive model used by TurtleBot3. -->
+  <node pkg="amcl" type="amcl" name="lilocbench_amcl" output="screen">
+    <param name="use_map_topic" value="true" />
+    <param name="first_map_only" value="true" />
+    <param name="global_frame_id" value="$(arg map_frame)" />
+    <param name="odom_frame_id" value="$(arg odom_frame)" />
+    <param name="base_frame_id" value="$(arg base_frame)" />
+    <param name="tf_broadcast" value="true" />
+    <param name="transform_tolerance" value="0.5" />
+
+    <param name="initial_pose_x" value="$(arg initial_pose_x)" />
+    <param name="initial_pose_y" value="$(arg initial_pose_y)" />
+    <param name="initial_pose_a" value="$(arg initial_pose_yaw)" />
+    <param name="initial_cov_xx" value="0.04" />
+    <param name="initial_cov_yy" value="0.04" />
+    <param name="initial_cov_aa" value="0.02" />
+
+    <param name="min_particles" value="500" />
+    <param name="max_particles" value="3000" />
+    <param name="kld_err" value="0.02" />
+    <param name="kld_z" value="0.99" />
+    <param name="update_min_d" value="0.05" />
+    <param name="update_min_a" value="0.05" />
+    <param name="resample_interval" value="1" />
+    <param name="recovery_alpha_slow" value="0.0" />
+    <param name="recovery_alpha_fast" value="0.0" />
+
+    <param name="odom_model_type" value="omni-corrected" />
+    <param name="odom_alpha1" value="0.10" />
+    <param name="odom_alpha2" value="0.10" />
+    <param name="odom_alpha3" value="0.10" />
+    <param name="odom_alpha4" value="0.10" />
+    <param name="odom_alpha5" value="0.10" />
+
+    <param name="laser_model_type" value="likelihood_field" />
+    <param name="laser_max_beams" value="100" />
+    <param name="laser_z_hit" value="0.80" />
+    <param name="laser_z_rand" value="0.20" />
+    <param name="laser_sigma_hit" value="0.20" />
+    <param name="laser_likelihood_max_dist" value="2.0" />
+    <remap from="scan" to="$(arg scan_topic)" />
+  </node>
+
+  <node pkg="lifelong_map_maintain" type="lifelong_map_update_node"
+        name="lifelong_map_update" output="screen" required="true">
+    <rosparam command="load" file="$(arg config)" />
+    <!-- Override only the dataset aggregation interval after loading the
+         common algorithm configuration. -->
+    <param name="session_duration" value="$(arg session_duration)" />
+    <param name="map_topic" value="/map" />
+    <param name="scan_topic" value="$(arg scan_topic)" />
+    <param name="map_frame" value="$(arg map_frame)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="random_seed" value="$(arg random_seed)" />
+    <param name="map_output_prefix" value="$(arg map_output_prefix)" />
+    <param name="auto_save_map_versions" value="false" />
+  </node>
+
+  <!-- A static truth record has no change events. It still stores the exact
+       reference grid needed by the offline evaluator to measure pollution. -->
+  <node if="$(arg run_ground_truth_logger)"
+        pkg="lifelong_map_maintain" type="ground_truth_logger.py"
+        name="ground_truth_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="reference_map" value="$(arg map_file)" />
+    <param name="map_topic" value="/map" />
+    <param name="event_topic" value="/experiment/ground_truth_event" />
+  </node>
+
+  <node if="$(arg run_session_logger)"
+        pkg="lifelong_map_maintain" type="session_logger.py"
+        name="session_logger" output="screen">
+    <param name="result_dir" value="$(arg result_dir)" />
+    <param name="run_id" value="$(arg run_id)" />
+    <param name="scenario_id" value="$(arg scenario_id)" />
+    <param name="method_id" value="$(arg method_id)" />
+    <param name="map_sync_tolerance" value="0.05" />
+    <param name="map_sync_timeout" value="2.0" />
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz"
+        name="$(arg rviz_node_name)"
+        args="-d $(find lifelong_map_maintain)/rviz/static_benchmark.rviz"
+        output="screen" />
+
+  <!-- Start playback last and stop the complete experiment at EOF. The delay
+       prevents loss of the first static TF and scan while subscribers start. -->
+  <node pkg="rosbag" type="play" name="$(arg bag_player_name)"
+        args="--quiet --clock --delay=$(arg playback_delay) --rate=$(arg playback_rate) $(arg bag_file)"
+        output="screen" required="true">
+    <remap from="$(arg source_scan_topic)" to="$(arg scan_topic)" />
+  </node>
+</launch>

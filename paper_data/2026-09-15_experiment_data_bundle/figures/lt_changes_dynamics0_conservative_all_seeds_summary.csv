@@ -1,0 +1,4 @@
+run,touched_cells,max_touch_count,candidate_touched_cells,semi_static_touched_cells,reference_committed_cells,planning_state_touched_cells,final_diff_counts
+lilocbench_lt_changes_dynamics0_conservative_P_seed0001,160,1,160,0,0,0,{}
+lilocbench_lt_changes_dynamics0_conservative_P_seed0002,120,1,120,0,0,0,{}
+lilocbench_lt_changes_dynamics0_conservative_P_seed0003,139,1,139,0,0,0,{}

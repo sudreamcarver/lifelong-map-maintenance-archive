@@ -1,0 +1,2 @@
+group,run_id,integrity_status,paper_acceptance,acceptance_note
+lilocbench_lt_changes0_conservative,lilocbench_lt_changes0_conservative_P_seed0001,FAIL,ACCEPTED_WITH_LOGGER_WARNING,"Session logger contains session_sequence and orphan_delta errors; algorithm-level final_map_version=0, planning changes=0, effective additions=0, and effective removals=0 agree with seeds 2 and 3."

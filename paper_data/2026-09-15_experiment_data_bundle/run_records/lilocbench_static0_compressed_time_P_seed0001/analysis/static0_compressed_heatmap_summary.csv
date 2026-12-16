@@ -1,0 +1,6 @@
+metric,value
+touched_cells,136
+max_touch_count,6
+candidate_touched_cells,136
+reference_committed_cells,54
+final_diff_free_to_occupied,100

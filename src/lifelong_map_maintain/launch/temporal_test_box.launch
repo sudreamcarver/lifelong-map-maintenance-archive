@@ -1,0 +1,41 @@
+<launch>
+  <!--
+    用途：在已经运行的 Gazebo 世界中，单独生成并可选删除红色
+    测试方块，主要用于手动调试方块的位置和生命周期。
+
+    本文件只启动 temporal_object_controller.py，不启动 Gazebo、
+    TurtleBot3、定位、导航或地图维护节点。
+
+    使用前提：必须先启动包含 gazebo_ros_api_plugin 的 Gazebo，并确认
+    /gazebo/spawn_sdf_model 服务存在；否则节点会一直等待服务。
+
+    参数说明：spawn_after 是生成前的仿真时间；lifetime >= 0 表示
+    指定时间后删除，lifetime < 0 表示一直保留。
+
+    注意：该文件的默认位置是独立演示位置，不是 S2/S3 正式实验
+    位置；也不要与 run_test_box=true 的完整实验入口同时运行。
+  -->
+  <arg name="model_name" default="temporal_test_box" />
+  <arg name="x" default="-2.5" />
+  <arg name="y" default="2.0" />
+  <arg name="z" default="0.0" />
+  <arg name="yaw" default="0.0" />
+  <arg name="spawn_after" default="5.0" />
+  <arg name="lifetime" default="20.0" doc="Negative means persistent" />
+
+  <node pkg="lifelong_map_maintain" type="temporal_object_controller.py"
+        name="temporal_object_controller" output="screen">
+    <param name="model_name" value="$(arg model_name)" />
+    <param name="model_file" value="$(find lifelong_map_maintain)/models/temporal_test_box/model.sdf" />
+    <param name="x" value="$(arg x)" />
+    <param name="y" value="$(arg y)" />
+    <param name="z" value="$(arg z)" />
+    <param name="yaw" value="$(arg yaw)" />
+    <param name="spawn_after" value="$(arg spawn_after)" />
+    <param name="lifetime" value="$(arg lifetime)" />
+    <param name="reference_frame" value="world" />
+    <param name="event_topic" value="/experiment/ground_truth_event" />
+    <param name="size_x" value="0.5" />
+    <param name="size_y" value="0.5" />
+  </node>
+</launch>

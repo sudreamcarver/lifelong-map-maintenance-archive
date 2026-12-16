@@ -1,0 +1,2 @@
+{"event_id": "temporal_test_box_spawn", "event_time": 321.356, "model_name": "temporal_test_box", "operation": "spawn", "polarity": "addition", "pose": {"x": -2.0, "y": -1.0, "yaw": 0.0, "z": 0.0}, "schema_version": "1.0", "size": {"x": 0.5, "y": 0.5}, "success": true}
+{"event_id": "temporal_test_box_delete", "event_time": 561.577, "model_name": "temporal_test_box", "operation": "delete", "polarity": "addition", "pose": {"x": -2.0, "y": -1.0, "yaw": 0.0, "z": 0.0}, "schema_version": "1.0", "size": {"x": 0.5, "y": 0.5}, "success": true}
