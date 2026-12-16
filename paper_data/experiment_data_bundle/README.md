@@ -1,9 +1,6 @@
-
 # Paper experiment data bundle
 
-This directory is a derived paper-data bundle. It only copies reports, tables,
-and selected figures from `experiments/results`; original experiment results are
-not deleted, moved, or modified.
+This directory is a derived paper-data bundle.
 
 ## Contents
 

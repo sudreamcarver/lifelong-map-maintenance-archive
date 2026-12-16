@@ -15,7 +15,6 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 CSV = ROOT / "paper_data" / "experiment_data_bundle" / "tables" / "external_comparison_runs.csv"
 OUT = ROOT / "paper" / "ROB" / "paper" / "figures"
-OUT2 = ROOT / "paper" / "figures"
 INK = "#202020"
 
 plt.rcParams.update({
@@ -66,10 +65,9 @@ axes[0].set_ylabel("Changed cells outside boundary band")
 fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
            bbox_to_anchor=(.5, .005), ncol=2, frameon=False)
 
-for out in (OUT, OUT2):
-    out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "fig09_external_comparison.pdf", bbox_inches="tight", pad_inches=.10)
-    fig.savefig(out / "fig09_external_comparison.svg", bbox_inches="tight", pad_inches=.10)
-    fig.savefig(out / "fig09_external_comparison.png", dpi=600, bbox_inches="tight", pad_inches=.10)
+OUT.mkdir(parents=True, exist_ok=True)
+fig.savefig(OUT / "fig09_external_comparison.pdf", bbox_inches="tight", pad_inches=.10)
+fig.savefig(OUT / "fig09_external_comparison.svg", bbox_inches="tight", pad_inches=.10)
+fig.savefig(OUT / "fig09_external_comparison.png", dpi=600, bbox_inches="tight", pad_inches=.10)
 plt.close(fig)
 print("wrote", OUT / "fig09_external_comparison.pdf")
