@@ -15,7 +15,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'paper/figures'
-DATA = ROOT / 'paper/data'
+DATA = ROOT / 'paper_data' / 'experiment_data_bundle' / 'tables'
 DATA.mkdir(exist_ok=True)
 rows = []
 for seq in ['static_0', 'dynamics_0']:
@@ -23,7 +23,7 @@ for seq in ['static_0', 'dynamics_0']:
     batch = '20261124_130159' if seq == 'static_0' else '20261124_130203'
     day = '20261202' if seq == 'static_0' else '20261203'
     groups = [
-        ('Proposed', ROOT/'paper_data/2026-09-15_experiment_data_bundle/run_records', [f'lilocbench_{old}_P_seed{i:04}' for i in range(1,4)]),
+        ('Proposed', ROOT/'paper_data/experiment_data_bundle/run_records', [f'lilocbench_{old}_P_seed{i:04}' for i in range(1,4)]),
         ('Stefanini (2022)', ROOT/'experiments/results', [f'lilocbench_comparison_{batch}_stefanini_{seq}_seed{i:04}' for i in range(1,4)]),
         ('CSMUL backend', ROOT/'experiments/results', [f'csmul_full_{day}_csmul_{seq}_seed0001'])]
     hashes = set()

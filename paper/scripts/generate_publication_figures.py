@@ -25,7 +25,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "experiments" / "results"
-BUNDLE = ROOT / "paper_data" / "2026-09-15_experiment_data_bundle"
+BUNDLE = ROOT / "paper_data" / "experiment_data_bundle"
 OUT = ROOT / "paper" / "figures"
 
 BLUE = "#0072B2"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the Robotica Figure 7 (external comparison) in print-safe grayscale.
 
-Reads paper/data/external_comparison_runs.csv (three repeats per method and
+Reads paper_data/experiment_data_bundle/tables/external_comparison_runs.csv (three repeats per method and
 sequence) and writes fig09_external_comparison.{pdf,png,svg} to the manuscript
 figure directory and paper/figures.
 """
@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-CSV = ROOT / "paper" / "data" / "external_comparison_runs.csv"
+CSV = ROOT / "paper_data" / "experiment_data_bundle" / "tables" / "external_comparison_runs.csv"
 OUT = ROOT / "paper" / "ROB" / "paper" / "figures"
 OUT2 = ROOT / "paper" / "figures"
 INK = "#202020"

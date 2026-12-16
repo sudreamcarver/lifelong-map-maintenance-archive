@@ -113,7 +113,7 @@ def map_panel(ax,background,mask,crop,scale_m):
  ax.text(.02+fraction+.04,-.1,f'{scale_m:g} m',transform=ax.transAxes,va='center',fontsize=6.7,clip_on=False,color=INK)
 
 def external():
- rows=list(csv.DictReader((ROOT/'paper/data/external_comparison_runs.csv').open()))
+ rows=list(csv.DictReader((ROOT/'paper_data/experiment_data_bundle/tables/external_comparison_runs.csv').open()))
  fig,axes=plt.subplots(1,2,figsize=(7.45,3.35),sharey=True)
  fig.subplots_adjust(left=.10,right=.98,bottom=.25,top=.80,wspace=.18)
  for ax,seq,label in zip(axes,['static_0','dynamics_0'],['(a)','(b)']):

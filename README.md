@@ -14,8 +14,8 @@ repository (for example, Zenodo) to obtain a DOI.
 | --- | --- |
 | `src/` | ROS Noetic / C++14 maintenance library (`lifelong_map_maintain`) and supporting packages |
 | `experiments/` | Experiment launch/analysis scripts, configuration files, manifests, and raw result directories |
-| `paper_data/2026-09-15_experiment_data_bundle/` | Derived paper data bundle: aggregate tables, per-run reports, session metrics, manifests, integrity reports, selected figure sources |
-| `paper/data/external_comparison_runs.csv` | Per-run external-comparison metrics for Proposed, Stefanini (2022), and CSMUL backend (three repeats per sequence) |
+| `paper_data/experiment_data_bundle/` | Derived paper data bundle: aggregate tables, per-run reports, session metrics, manifests, integrity reports, selected figure sources |
+| `paper_data/experiment_data_bundle/tables/external_comparison_runs.csv` | Per-run external-comparison metrics for Proposed, Stefanini (2022), and CSMUL backend (three repeats per sequence) |
 | `paper/figures/` | Generated figure PDF/PNG files and alignment metadata |
 | `paper/scripts/` | Figure-generation and restyling scripts |
 | `paper/ROB/paper/` | English manuscript LaTeX source, figures, bibliography, Robotica class/style files, and compiled PDF |
@@ -48,7 +48,7 @@ repository (for example, Zenodo) to obtain a DOI.
 3. **Derived metrics and tables**
 
    The paper-ready tables and per-run records are in
-   `paper_data/2026-09-15_experiment_data_bundle/`. In particular:
+   `paper_data/experiment_data_bundle/`. In particular:
    - `tables/group_summary.csv` — aggregate statistics by experiment group;
    - `tables/run_metrics.csv` — one row per selected formal run;
    - `tables/integrity.csv` — artifact-integrity status;
@@ -72,7 +72,7 @@ repository (for example, Zenodo) to obtain a DOI.
    python3 paper/scripts/generate_external_comparison_robotica.py
    ```
 
-   This reads `paper/data/external_comparison_runs.csv` and writes the
+   This reads `paper_data/experiment_data_bundle/tables/external_comparison_runs.csv` and writes the
    gray-scale, print-safe comparison figure to
    `paper/ROB/paper/figures/fig09_external_comparison.pdf` (plus PNG and SVG).
    Other publication figures can be regenerated from the archived data using
@@ -88,7 +88,7 @@ repository (for example, Zenodo) to obtain a DOI.
 - `lilocbench_lt_changes0_conservative_P_seed0001` has a logged integrity
   warning (discontinuous/duplicated session identifiers and one orphan
   semantic delta); its algorithm-level zero-update result agrees with seeds 2
-  and 3. See `paper_data/2026-09-15_experiment_data_bundle/README.md`.
+  and 3. See `paper_data/experiment_data_bundle/README.md`.
 - LILocBench raw ROS bags are not redistributed in this archive. Obtain them
   from the benchmark authors under their stated license:
   N. Trekel, T. Guadagnino, T. Läbe, L. Wiesmann, P. Aguiar, J. Behley, and
